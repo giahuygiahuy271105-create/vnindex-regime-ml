@@ -10,7 +10,7 @@ vnindex_regime_ml/
 ├── requirements.txt              gói Python (env conda: thesis)
 ├── nhat_ky_chay.csv              mỗi lần chạy trên OOS 2016–2025 ghi một dòng
 ├── quyet_dinh/                   file quyết định (Q001, Q002, ...): đã commit thì không sửa
-├── bXX_*.py                      script theo bước của kế hoạch
+├── scripts/                      script theo bước của kế hoạch (d1_*, d2_*, ...)
 ├── tests/                        test chống leakage (pytest)
 ├── data/raw/                     dữ liệu gốc (không vào git)
 ├── data/processed/               dữ liệu do script tạo (không vào git)
@@ -25,7 +25,7 @@ vnindex_regime_ml/
 ```
 conda activate thesis
 pytest tests
-python bXX_ten_script.py
+python scripts/<mã bước>_ten.py
 ```
 Mỗi script ghi `data/processed/bXX_*` và một báo cáo `data/processed/bXX_kiem_dinh.txt`.
 Bảng và hình trong khóa luận ghi nguồn kèm commit: "Nguồn: tính toán của tác giả, code commit `abc1234`."

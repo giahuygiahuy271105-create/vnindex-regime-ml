@@ -40,4 +40,4 @@
 - Chỉ ghi khi Huy cho phép; xóa thì chuyển vào Thùng rác, không xóa hẳn.
 
 ## Đặt tên
-- Script: bXX_ten.py theo mã bước trong kế hoạch. Đầu ra: data/processed/bXX_*. Báo cáo: bXX_kiem_dinh.txt. Hình: hinh/bXX_*.
+- Script: scripts/<mã bước>_ten.py theo mã bước trong kế hoạch (vd scripts/d1_vnindex.py). Đầu ra: data/processed/bXX_*. Báo cáo: bXX_kiem_dinh.txt. Hình: hinh/bXX_*.
