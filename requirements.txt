@@ -4,4 +4,4 @@ scipy
 scikit-learn==1.5.2
 matplotlib
 pytest
-# xgboost: chờ Huy duyệt và chốt phiên bản (kế hoạch P2)
+xgboost==2.1.1
