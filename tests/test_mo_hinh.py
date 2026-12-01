@@ -197,3 +197,16 @@ def test_jump_one_state_is_all_bull():
     if fit.one_state:
         assert np.all(fit.states_train == 0)
         assert np.all(m.jump_online(X, fit, 100) == 0)
+
+
+@pytest.mark.parametrize("lam", [0.0, 0.25, 5.0, 50.0, 1500.0])
+def test_dp_path_k2_matches_generic_bitwise(lam):
+    """Bản K = 2 nhanh cho cùng chuỗi trạng thái và cùng mục tiêu (từng bit) với bản tổng quát, kể cả khi có hòa."""
+    rng = np.random.default_rng(int(lam * 4) + 1)
+    for k in range(10):
+        L = rng.random((2490, 2)) * rng.choice([0.1, 1.0, 10.0])
+        if k % 3 == 0:
+            L = np.round(L, 1)
+        s1, o1 = m._dp_path_generic(L, lam)
+        s2, o2 = m._dp_path_k2(L, lam)
+        assert np.array_equal(s1, s2) and o1 == o2

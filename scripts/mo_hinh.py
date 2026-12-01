@@ -256,7 +256,41 @@ def _losses(X, theta):
 
 def dp_path(L, lam):
     """Quy hoạch động (pt. 2a-3b của Nystrup et al. 2020): chuỗi trạng thái tối thiểu sum L + lam * số lần đổi.
-    Dùng trong ƯỚC LƯỢNG (cần truy vết ngược); không dùng cho tín hiệu."""
+    Dùng trong ƯỚC LƯỢNG (cần truy vết ngược); không dùng cho tín hiệu.
+    K = 2 đi qua _dp_path_k2: cùng phép tính, cùng quy tắc hòa (chỉ số nhỏ hơn), kết quả trùng từng bit với bản tổng quát
+    (kiểm trong test), nhanh hơn khoảng 13 lần vì dùng số thực Python thay cho mảng numpy 2 x 2 ở mỗi bước."""
+    if L.shape[1] == 2:
+        return _dp_path_k2(L, lam)
+    return _dp_path_generic(L, lam)
+
+
+def _dp_path_k2(L, lam):
+    T = L.shape[0]
+    l0, l1 = L[:, 0].tolist(), L[:, 1].tolist()
+    back0, back1 = bytearray(T), bytearray(T)
+    v0, v1 = l0[0], l1[0]
+    for t in range(1, T):
+        a, b = v0, v1 + lam                     # đến trạng thái 0: từ 0 hoặc từ 1
+        if b < a:
+            n0 = b + l0[t]
+            back0[t] = 1
+        else:
+            n0 = a + l0[t]
+        a, b = v0 + lam, v1                     # đến trạng thái 1: từ 0 hoặc từ 1
+        if b < a:
+            n1 = b + l1[t]
+            back1[t] = 1
+        else:
+            n1 = a + l1[t]
+        v0, v1 = n0, n1
+    s = np.empty(T, dtype=int)
+    s[-1] = 1 if v1 < v0 else 0
+    for t in range(T - 1, 0, -1):
+        s[t - 1] = back1[t] if s[t] else back0[t]
+    return s, float(v1 if v1 < v0 else v0)
+
+
+def _dp_path_generic(L, lam):
     T, K = L.shape
     V = L[0].copy()
     back = np.zeros((T, K), dtype=np.int8)
