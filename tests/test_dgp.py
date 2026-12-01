@@ -135,3 +135,21 @@ def test_relabel_msgarch_uses_realized_sd():
     assert sd[0] > sd[1]
     d2 = g.relabel_bear_last(spec, d)
     assert d2["mu"][1] == -1.5
+
+
+def test_converged_rule_q006():
+    assert g.converged_rule(True, 0, float("nan"), False)
+    assert g.converged_rule(False, 2, 0.002, True)                  # precision loss tại điểm có gradient ~ 0
+    assert not g.converged_rule(False, 2, 0.002, False)             # Hessian không xác định dương
+    assert not g.converged_rule(False, 2, 0.5, True)                # gradient còn lớn
+    assert not g.converged_rule(False, 1, 0.002, True)              # hết số vòng lặp: không áp ngoại lệ
+
+
+def test_fit_records_small_gradient():
+    spec = g.Spec("ms_gauss")
+    d = {"c": np.array([0.05, -0.2]), "sigma": np.array([0.9, 2.0]), "phi": np.zeros(2), "nu": None,
+         "p": np.array([0.98, 0.95])}
+    d["P"] = g.trans_matrix(d["p"])
+    y, _ = spec.simulate(d, 1500, np.random.default_rng(5))
+    res = g.fit(spec, y, n_random=2, seed=1)
+    assert np.isfinite(res.grad_max) and res.grad_max <= g.GRAD_TOL and res.converged

@@ -31,6 +31,7 @@ from scipy import optimize, signal, special
 NU_LO, NU_HI = 2.05, 200.0
 EPS_BIEN = 1e-4          # dung sai "chạm biên" cho xác suất chuyển, b, rho(M)
 EPS_A1 = 1e-6            # a0, a1 nhỏ hơn mức này coi là chạm biên dưới (phần trăm^2)
+GRAD_TOL = 0.01          # Q006: |gradient| lớn nhất của log-likelihood tổng để coi là hội tụ khi BFGS dừng vì precision loss
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -562,6 +563,8 @@ class FitResult:
     hessian_pd: bool = False
     n_starts_ok: int = 0
     flags: list = field(default_factory=list)
+    grad_max: float = float("nan")     # max |d loglik / d theta| tại nghiệm (log-likelihood tổng)
+    bfgs_success: bool = False
 
     @property
     def bic(self):
@@ -570,6 +573,23 @@ class FitResult:
     @property
     def aic(self):
         return -2 * self.loglik + 2 * self.k
+
+
+def _central_grad(f, x, h=1e-5):
+    g = np.empty(len(x))
+    for i in range(len(x)):
+        e = np.zeros(len(x))
+        e[i] = h
+        g[i] = (f(x + e) - f(x - e)) / (2 * h)
+    return g
+
+
+def converged_rule(bfgs_success: bool, bfgs_status: int, grad_max: float, hessian_pd: bool) -> bool:
+    """Q006: hội tụ khi BFGS báo thành công; hoặc BFGS dừng vì precision loss (status 2) mà gradient của log-likelihood
+    tổng gần 0 (max |g_i| <= GRAD_TOL) và Hessian của -log-likelihood xác định dương (Hamilton 1994, tr. 137)."""
+    if bfgs_success:
+        return True
+    return bfgs_status == 2 and np.isfinite(grad_max) and grad_max <= GRAD_TOL and bool(hessian_pd)
 
 
 def _numeric_hessian(f, x, h=1e-4):
@@ -684,10 +704,13 @@ def fit(spec: Spec, y, n_random=20, seed=20061231, maxiter=3000):
             se = dict(zip(spec.natural_names(), np.sqrt(np.clip(np.diag(cov_nat), 0, None))))
     except np.linalg.LinAlgError:
         pd_ok = False
+    with np.errstate(all="ignore"):
+        grad_max = float(np.max(np.abs(_central_grad(lambda th: nll(th) * T, best.x))))
     swap = bear_is_first(spec, d)
     res = FitResult(spec=spec, params=relabel_bear_last(spec, d), loglik=ll, n_obs=T, k=spec.n_params(),
-                    converged=bool(best.success), message=str(best.message), theta=best.x, se=se,
-                    hessian_pd=pd_ok, n_starts_ok=n_ok)
+                    converged=converged_rule(bool(best.success), int(best.status), grad_max, pd_ok),
+                    message=str(best.message), theta=best.x, se=se, hessian_pd=pd_ok, n_starts_ok=n_ok,
+                    grad_max=grad_max, bfgs_success=bool(best.success))
     if se and swap:
         res.se = _relabel_se(spec, se)
     res.flags = boundary_flags(spec, res.params)
@@ -750,7 +773,8 @@ def boundary_flags(spec: Spec, d):
 def diagnostics(res: FitResult):
     spec, d = res.spec, res.params
     out = {"model": spec.name, "loglik": res.loglik, "n_obs": res.n_obs, "k": res.k, "BIC": res.bic, "AIC": res.aic,
-           "converged": res.converged, "message": res.message, "hessian_pd": res.hessian_pd,
+           "converged": res.converged, "bfgs_success": res.bfgs_success, "grad_max": res.grad_max,
+           "message": res.message, "hessian_pd": res.hessian_pd,
            "n_starts_ok": res.n_starts_ok, "flags": res.flags,
            "params": {k: (v.tolist() if isinstance(v, np.ndarray) else v) for k, v in d.items()},
            "se": {k: float(v) for k, v in res.se.items()}}
@@ -771,7 +795,8 @@ def diagnostics(res: FitResult):
 
 
 def needs_fallback(res: FitResult):
-    """Điều kiện chuyển sang phương án dự phòng F1 (Proposal 5.4): không hội tụ, Hessian không xác định dương, hoặc tham số chạm biên."""
+    """Điều kiện chuyển sang phương án dự phòng F1 (Proposal 5.4): không hội tụ (theo Q006), Hessian không xác định
+    dương, hoặc tham số chạm biên."""
     reasons = []
     if not res.converged:
         reasons.append("không hội tụ: " + res.message)

@@ -1,6 +1,7 @@
 """S1 - Ước lượng tham số 4 DGP mô phỏng trên lợi suất log vượt rf của VN-Index 2006–2015 (Proposal 5.4, Q005).
 
 Q005: DGP MS-AR(1) dùng nhiễu Gaussian (mục 2); Bear = regime có độ lệch chuẩn cao hơn (mục 3, dgp.regime_sd).
+Q006: hội tụ = BFGS thành công, hoặc dừng vì precision loss với gradient gần 0 và Hessian xác định dương (dgp.converged_rule).
 
 Chạy từ thư mục gốc repo:  python scripts/s1_uoc_luong_dgp.py
 Đầu vào (chỉ đọc):        data/processed/d1_vnindex.csv, data/processed/d2_rf.csv
@@ -104,7 +105,8 @@ def sim_moments(spec, d, n_obs, n_paths=200, seed=SEED_SIM + 1):
 def fmt_fit(diag):
     lines = [f"  log-likelihood {diag['loglik']:.3f} | k = {diag['k']} | T = {diag['n_obs']} | BIC {diag['BIC']:.3f}"
              f" | AIC {diag['AIC']:.3f}",
-             f"  hội tụ: {diag['converged']} ({diag['message']}) | Hessian xác định dương: {diag['hessian_pd']}"
+             f"  hội tụ (Q006): {diag['converged']} | BFGS: {diag['message']} | max|gradient| {diag['grad_max']:.2e}"
+             f" | Hessian xác định dương: {diag['hessian_pd']}"
              f" | số điểm khởi đầu cho nghiệm hữu hạn: {diag['n_starts_ok']}/21"]
     p = diag["params"]
     se = diag["se"]
