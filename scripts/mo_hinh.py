@@ -161,6 +161,8 @@ class HMMFit:
     n_starts_ok: int
     nu_at_cap: bool = False
     flags: list = field(default_factory=list)
+    bfgs_status: int = 0           # mã trạng thái scipy của nghiệm tốt nhất (2 = precision loss); dùng cho tiêu chí Q006
+    theta: np.ndarray = None       # tham số không ràng buộc của nghiệm tốt nhất (trước khi xếp lại nhãn)
 
 
 def fit_hmm(model: HMM, y, n_random=4, seed=0, prev=None, maxiter=2000):
@@ -196,7 +198,7 @@ def fit_hmm(model: HMM, y, n_random=4, seed=0, prev=None, maxiter=2000):
         raise RuntimeError("HMM: không điểm khởi đầu nào cho likelihood hữu hạn")
     d = relabel(model.unpack(best.x))
     res = HMMFit(model=model, params=d, loglik=-best.fun * T, converged=bool(best.success), best_start=best_tag,
-                 n_starts_ok=n_ok)
+                 n_starts_ok=n_ok, bfgs_status=int(best.status), theta=np.asarray(best.x, float))
     if model.dist == "t":
         res.nu_at_cap = d["nu"] > NU_HI_T - 0.01
         if res.nu_at_cap:
