@@ -54,10 +54,13 @@ N_RANDOM = 4
 LT_THRESHOLD = 0.15
 
 
-def load_returns(proc=PROC):
-    """r(t) phần trăm, 2005–2025, index là ngày; bỏ phiên đầu (không có lợi suất)."""
+def load_returns(proc=PROC, den=None):
+    """r(t) phần trăm, 2005–2025 (hoặc đến `den`), index là ngày; bỏ phiên đầu (không có lợi suất).
+    Với `den`, các dòng sau `den` bị bỏ ngay khi đọc, trước mọi phép tính (R0)."""
     v = pd.read_csv(proc / "d1_vnindex.csv", parse_dates=["date"]).set_index("date").sort_index()
     rf = pd.read_csv(proc / "d2_rf.csv", parse_dates=["date"]).set_index("date")
+    if den is not None:
+        v, rf = v.loc[:den], rf.loc[:den]
     if v.index.max() > pd.Timestamp(OOS_END):
         raise ValueError("Có dữ liệu sau 31/12/2025")
     r = 100.0 * (np.log(v["close"]).diff() - rf["rf"].reindex(v.index))
@@ -235,25 +238,39 @@ def run(r, close, lam, ma_L, vol_p, jobs=1, first_tau=FIRST_TAU, train_start=TRA
     return out, pd.DataFrame(par_rows), nhan_huan_luyen, taus
 
 
+THU = {"den": "2015-12-31", "first_tau": "2012-12-31", "tu": "2013-01-01"}   # R0: chạy thử 2013–2015
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--jobs", type=int, default=8)
+    ap.add_argument("--thu", action="store_true", help="R0: chỉ đọc dữ liệu đến 31/12/2015, tín hiệu 2013–2015")
+    ap.add_argument("--chay-lai", default=None, help="lý do chạy lại OOS (ghi vào nhật ký)")
     args = ap.parse_args(argv)
+    import r1_chay_oos as r1
+    if not args.thu:
+        r1.dung_neu_loi(r1.kiem_tra_truoc_oos("t1_walk_forward.py", chay_lai=args.chay_lai))
     t0 = time.time()
     cfg = json.loads((PROC / "s4_chon_cau_hinh.json").read_text(encoding="utf-8"))
     lam, ma_L, vol_p = cfg["lambda"]["chon"], cfg["ma"]["chon"], cfg["vol"]["chon"]
-    r, close = load_returns()
-    out, par, nhan, taus = run(r, close, lam, ma_L, vol_p, jobs=args.jobs)
-    out = out.loc[OOS_START:OOS_END]
+    r, close = load_returns(den=THU["den"] if args.thu else None)
+    if args.thu:
+        first_tau, tu, den, hau_to = THU["first_tau"], THU["tu"], THU["den"], "_thu"
+    else:
+        first_tau, tu, den, hau_to = FIRST_TAU, OOS_START, OOS_END, ""
+    out, par, nhan, taus = run(r, close, lam, ma_L, vol_p, jobs=args.jobs, first_tau=first_tau)
+    out = out.loc[tu:den]
     out.index.name = "date"
-    out.to_csv(PROC / "t1_tin_hieu.csv", date_format="%Y-%m-%d")
-    par.to_csv(PROC / "t1_tham_so.csv", index=False)
-    L = [f"T1 - walk-forward tầng 1 | {time.strftime('%Y-%m-%d %H:%M:%S')}",
+    f_tin_hieu, f_tham_so, f_log = (PROC / f"t1{hau_to}_tin_hieu.csv", PROC / f"t1{hau_to}_tham_so.csv",
+                                    PROC / f"t1{hau_to}_kiem_dinh.txt")
+    out.to_csv(f_tin_hieu, date_format="%Y-%m-%d")
+    par.to_csv(f_tham_so, index=False)
+    L = [f"T1 - walk-forward tầng 1{' (CHẠY THỬ R0)' if args.thu else ''} | {time.strftime('%Y-%m-%d %H:%M:%S')}",
          f"Python {platform.python_version()} | numpy {np.__version__} | scipy {scipy.__version__} | pandas {pd.__version__}"
          f" | {platform.platform()}",
          f"λ = {lam:g} (S4) | MA L = {ma_L:g} | vol p = {vol_p:g} (S5) | mốc refit: {len(taus)} (mỗi {STEP} phiên, "
-         f"đầu {r.index[taus[0]].date()}, cuối {r.index[taus[-1]].date()}) | seed {SEED}",
-         f"Tín hiệu OOS: {out.index.min().date()} -> {out.index.max().date()}, {len(out)} phiên", ""]
+         f"đầu {r.index[taus[0]].date()}, cuối {r.index[taus[-1]].date()}) | seed {SEED} | dữ liệu đến {r.index[-1].date()}",
+         f"Tín hiệu: {out.index.min().date()} -> {out.index.max().date()}, {len(out)} phiên", ""]
     for name in ("gauss_hmm", "t_hmm"):
         p = par[par["mo_hinh"] == name]
         L.append(f"{name}: hội tụ (Q006) {p['hoi_tu_q006'].mean():.1%} số mốc ({int(p['hoi_tu_q006'].sum())}/{len(p)}) | "
@@ -264,11 +281,15 @@ def main(argv=None):
     L.append(f"jump: mốc chỉ còn một trạng thái: {int((~pj['hoi_tu_q006']).sum())}/{len(pj)}")
     L.append(f"Nhãn Jump Model λ = {lam:g} trên cửa sổ huấn luyện đầu (2006 -> {r.index[taus[0]].date()}, mô tả): "
              f"{nhan['so_lan_doi_nam']:.2f} lần đổi/năm, tỷ lệ Bear {nhan['ty_le_bear']:.3f}")
-    L.append("Tỷ lệ phiên Bear trong tín hiệu OOS (mô tả, không phải metric): " + ", ".join(
+    L.append("Tỷ lệ phiên Bear trong tín hiệu (mô tả, không phải metric): " + ", ".join(
         f"{c} {(out[c] > 0.5).mean():.3f}" if c.endswith("prob") else f"{c} {out[c].mean():.3f}"
         for c in ("gauss_hmm_prob", "t_hmm_prob", "jump", "ma", "vol", "lt_online")))
     L.append(f"Thời gian chạy: {(time.time() - t0) / 60:.1f} phút")
-    (PROC / "t1_kiem_dinh.txt").write_text("\n".join(L) + "\n", encoding="utf-8")
+    f_log.write_text("\n".join(L) + "\n", encoding="utf-8")
+    r1.ghi_nhat_ky("t1_walk_forward.py", "thu" if args.thu else "oos",
+                   {"lam": lam, "ma_L": ma_L, "vol_p": vol_p, "jobs": args.jobs, "first_tau": first_tau,
+                    "chay_lai": args.chay_lai}, SEED, [f_tin_hieu, f_tham_so],
+                   dau_vao=[PROC / "d1_vnindex.csv", PROC / "d2_rf.csv", PROC / "s4_chon_cau_hinh.json"])
     print("\n".join(L))
 
 

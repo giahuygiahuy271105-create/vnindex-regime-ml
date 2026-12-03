@@ -62,7 +62,8 @@ def dinh_nhon_mot_ngay(obs, nguong=0.02, quay_lai=0.005):
 def ghep_tre_1(cal, obs, ten):
     """Phiên t nhận quan sát gần nhất có ngày < t."""
     left = pd.DataFrame({'date': pd.DatetimeIndex(cal)}).sort_values('date')
-    left['moc'] = left['date'] - pd.Timedelta(days=1)
+    left['moc'] = (left['date'] - pd.Timedelta(days=1)).astype('datetime64[ns]')
+    obs = obs.assign(ngay=obs['ngay'].astype('datetime64[ns]'))   # merge_asof cần cùng đơn vị thời gian (pandas 3)
     m = pd.merge_asof(left, obs.sort_values('ngay'), left_on='moc', right_on='ngay', direction='backward')
     return pd.DataFrame({'date': m['date'].values, ten: m['gia_tri'].values,
                          f'tuoi_{ten}': (m['date'] - m['ngay']).dt.days.values})

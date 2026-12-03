@@ -79,7 +79,19 @@ HO = ("logistic", "rf", "xgb")
 PHIEN_BAN = {"A": ("2006-01-01", GIA + VI_MO, True, False),
              "A'": ("2009-01-09", GIA + VI_MO, True, False),
              "B": ("2009-01-09", GIA + VI_MO + BREADTH, True, True),
-             "A0": ("2006-01-01", GIA, False, False)}      # (bắt đầu, cột ứng viên, có lọc vĩ mô, có breadth)
+             "A0": ("2006-01-01", GIA, False, False),      # (bắt đầu, cột ứng viên, có lọc vĩ mô, có breadth)
+             "A_bo08": ("2006-01-01", GIA + VI_MO, True, False)}   # như A, bỏ đoạn biên hẹp 2008 khỏi dữ liệu huấn luyện
+BO_08 = ("2008-03-27", "2008-08-15")                   # Q001: độ nhạy bỏ 27/03–15/08/2008 (R3)
+THU = {"den": "2015-12-31", "first_tau": "2012-12-31", "tu": "2013-01-01"}   # R0: chạy thử 2013–2015
+
+
+def chi_so_huan_luyen(dates, a, b, phien_ban):
+    """Vị trí các phiên huấn luyện trong [a, b); phiên bản A_bo08 bỏ các phiên 27/03–15/08/2008."""
+    idx = np.arange(a, b)
+    if phien_ban == "A_bo08":
+        d = dates[idx]
+        idx = idx[~((d >= pd.Timestamp(BO_08[0])) & (d <= pd.Timestamp(BO_08[1])))]
+    return idx
 
 
 # ------------------------------------------------------------------------------------------------------ HAC
@@ -196,6 +208,8 @@ def fit_predict(ho, Xtr, ytr, Xte, C=None, seed=SEED):
     """Xác suất Bear trên Xte; nhãn một lớp -> xác suất hằng bằng lớp đó, cờ True."""
     if len(np.unique(ytr)) < 2:
         return np.full(len(Xte), float(ytr[0])), True
+    if len(Xte) == 0:                                    # chế độ --chi-chon: mốc τ0 không có phiên OOS
+        return np.empty(0), False
     clf = make_clf(ho, C, seed)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -234,9 +248,12 @@ def chon_nguong(prob, lab, fa_moc, phien_nam, mot_lop=False):
 
 
 # ------------------------------------------------------------------------------------------------------ dữ liệu
-def load_all(proc=PROC):
-    r, close = t1.load_returns(proc)
-    F = pd.read_csv(proc / "f1_feature.csv", parse_dates=["date"]).set_index("date").reindex(r.index)
+def load_all(proc=PROC, den=None):
+    r, close = t1.load_returns(proc, den)               # R0: bỏ dữ liệu sau `den` ngay khi đọc
+    F = pd.read_csv(proc / "f1_feature.csv", parse_dates=["date"]).set_index("date")
+    if den is not None:
+        F = F.loc[:den]
+    F = F.reindex(r.index)
     X = m.jump_features(r.to_numpy(float) / 100.0)
     return r, close, F, X
 
@@ -264,10 +281,11 @@ def mot_moc(ctx, k, tau, end, phien_ban, ho_list, lam, C_by_pb, breadth_rule):
     lt, tstar = lt_tai(close, dates[tau])
     i_ts = dates.get_loc(tstar)
     v0 = i_ts - V_LEN + 1
-    if v0 - a < 252:
-        raise RuntimeError(f"Đoạn C quá ngắn tại mốc {k}")
-    iC, iV = np.arange(a, v0), np.arange(v0, i_ts + 1)
-    idxC, idxV, idxT = dates[iC], dates[iV], dates[a:tau + 1]
+    iC, iV, iT = chi_so_huan_luyen(dates, a, v0, phien_ban), np.arange(v0, i_ts + 1), chi_so_huan_luyen(dates, a, tau + 1,
+                                                                                                         phien_ban)
+    if len(iC) < 252:
+        raise RuntimeError(f"Đoạn C quá ngắn tại mốc {k} ({phien_ban}: {len(iC)} phiên)")
+    idxC, idxV, idxT = dates[iC], dates[iV], dates[iT]
     lab_V = lt.reindex(idxV).to_numpy(int)
 
     # Bước 1–2: C và V
@@ -282,7 +300,7 @@ def mot_moc(ctx, k, tau, end, phien_ban, ho_list, lam, C_by_pb, breadth_rule):
     XC, XV = zscore_apply(F, idxC, colsC, stC), zscore_apply(F, idxV, colsC, stC)
 
     # Bước 3: toàn bộ đến τ
-    jfT = m.fit_jump(X[a:tau + 1], y[a:tau + 1], lam, n_init=10, seed=SEED + 13 * k)
+    jfT = m.fit_jump(X[iT], y[iT], lam, n_init=10, seed=SEED + 13 * k)
     yT = jfT.states_train
     keepT, tT = loc_vi_mo(F, idxT, yT) if co_loc else ([], {})
     colsT = [c for c in cols_all if c not in VI_MO or c in keepT]
@@ -368,20 +386,30 @@ def gan_tin_hieu(recs, h, pn):
 
 
 # ------------------------------------------------------------------------------------------------------ M2
-def m2_chon_C(ctx, phien_ban, lam, tau0, breadth_rule, n_fold=5):
-    """C của logistic L1 cho một phiên bản: CV 5 khối liền nhau trên dữ liệu đến τ0; deviance; 1-SE về C nhỏ hơn."""
+def chia_fold(n, n_fold=5, e=0):
+    """CV khối liền nhau: trả [(train, test)]. e > 0 bỏ khỏi train e phiên trước và e phiên sau khối test (chỉ dùng cho
+    kiểm tra độ vững Q013; thiết kế chính e = 0)."""
+    out = []
+    for te in np.array_split(np.arange(n), n_fold):
+        idx = np.arange(n)
+        out.append((idx[(idx < te[0] - e) | (idx > te[-1] + e)], te))
+    return out
+
+
+def m2_chon_C(ctx, phien_ban, lam, tau0, breadth_rule, n_fold=5, e=0):
+    """C của logistic L1 cho một phiên bản: CV 5 khối liền nhau trên dữ liệu đến τ0; deviance; 1-SE về C nhỏ hơn.
+    e: khoảng loại quanh khối test (mặc định 0 = thiết kế đã đăng ký)."""
     r, F, X = ctx["r"], ctx["F"], ctx["X"]
     dates = r.index
     y = r.to_numpy(float)
     start, cols_all, co_loc, _ = PHIEN_BAN[phien_ban]
     a = int(np.searchsorted(dates.values, np.datetime64(pd.Timestamp(start))))
-    idxT = dates[a:tau0 + 1]
-    jf = m.fit_jump(X[a:tau0 + 1], y[a:tau0 + 1], lam, n_init=10, seed=SEED)
+    iT = chi_so_huan_luyen(dates, a, tau0 + 1, phien_ban)
+    idxT = dates[iT]
+    jf = m.fit_jump(X[iT], y[iT], lam, n_init=10, seed=SEED)
     lab = jf.states_train
-    folds = np.array_split(np.arange(len(idxT)), n_fold)
     dev = np.full((n_fold, len(C_GRID)), np.nan)
-    for f, te in enumerate(folds):
-        tr = np.setdiff1d(np.arange(len(idxT)), te)
+    for f, (tr, te) in enumerate(chia_fold(len(idxT), n_fold, e)):
         keep, _ = loc_vi_mo(F, idxT[tr], lab[tr]) if co_loc else ([], {})
         cols = [c for c in cols_all if c not in VI_MO or c in keep]
         st, _ = zscore_fit(F, idxT[tr], cols, tau_idx=idxT, breadth_rule=breadth_rule)
@@ -394,7 +422,7 @@ def m2_chon_C(ctx, phien_ban, lam, tau0, breadth_rule, n_fold=5):
     jb = int(np.argmin(mean))
     j = min(i for i in range(len(C_GRID)) if mean[i] <= mean[jb] + se[jb])
     return {"phien_ban": phien_ban, "C": C_GRID[j], "C_best": C_GRID[jb], "deviance": mean.round(5).tolist(),
-            "se": se.round(5).tolist(), "luoi_C": list(C_GRID), "cham_mep": j in (0, len(C_GRID) - 1)}
+            "se": se.round(5).tolist(), "luoi_C": list(C_GRID), "cham_mep": j in (0, len(C_GRID) - 1), "e": e}
 
 
 def m3_chon_ho(rows_moc0):
@@ -403,7 +431,7 @@ def m3_chon_ho(rows_moc0):
     d = {r["ho"]: r for r in rows_moc0}
     best = max(d.values(), key=lambda r: r["bac_V_05"])
     tpr, tnr, n1, n0 = best["tpr_V_05"], best["tnr_V_05"], best["n1_V"], best["n0_V"]
-    se = 0.5 * math.sqrt(tpr * (1 - tpr) / n1 + tnr * (1 - tnr) / n0)
+    se = 0.5 * math.sqrt((tpr * (1 - tpr) / n1 if n1 else 0.0) + (tnr * (1 - tnr) / n0 if n0 else 0.0))
     for ho in HO:
         if ho in d and d[ho]["bac_V_05"] >= best["bac_V_05"] - se:
             return {"ho_chinh": ho, "bac_V_05": {h: d[h]["bac_V_05"] for h in d}, "se": se, "ho_tot_nhat": best["ho"]}
@@ -413,8 +441,8 @@ def m3_chon_ho(rows_moc0):
 _CTX = {}
 
 
-def _init(proc):
-    r, close, F, X = load_all(proc)
+def _init(proc, den=None):
+    r, close, F, X = load_all(proc, den)
     _CTX.update(r=r, close=close, F=F, X=X, phien_nam=phien_moi_nam(r.index))
 
 
@@ -444,11 +472,12 @@ def _bang_tin_hieu(res, h, pn, ten=lambda pb, ho, tag: f"{pb}_{ho}"):
     return S, pd.DataFrame(info)
 
 
-def run(proc, jobs, lam, breadth_rule, phien_ban=tuple(PHIEN_BAN), ho_list=HO, do_nhay=True, log=print):
-    _init(proc)
+def run(proc, jobs, lam, breadth_rule, phien_ban=tuple(PHIEN_BAN), ho_list=HO, do_nhay=True, log=print,
+        first_tau=t1.FIRST_TAU, den=None):
+    _init(proc, den)
     dates = _CTX["r"].index
     pn = _CTX["phien_nam"]
-    taus = t1.refit_points(dates)
+    taus = t1.refit_points(dates, first_tau)
     ends = taus[1:] + [len(dates) - 1]
     C_by_pb, m2 = {}, {}
     for pb in phien_ban:
@@ -459,7 +488,7 @@ def run(proc, jobs, lam, breadth_rule, phien_ban=tuple(PHIEN_BAN), ho_list=HO, d
                 f"{m2[pb]['cham_mep']})")
     jobs_list = [(k, tau, end, pb, ho_list, lam, C_by_pb, breadth_rule, "chinh")
                  for k, (tau, end) in enumerate(zip(taus, ends)) for pb in phien_ban]
-    with Pool(jobs, initializer=_init, initargs=(proc,)) as pool:
+    with Pool(jobs, initializer=_init, initargs=(proc, den)) as pool:
         res = pool.map(_task, jobs_list) if jobs > 1 else [_task(j) for j in jobs_list]
     rows = pd.DataFrame([r for x in res for r in x[3]])
     m3 = m3_chon_ho(rows[(rows["phien_ban"] == "A") & (rows["moc"] == 0)].to_dict("records")) \
@@ -482,12 +511,12 @@ def run(proc, jobs, lam, breadth_rule, phien_ban=tuple(PHIEN_BAN), ho_list=HO, d
         ho = m3["ho_chinh"]
         jl = [(k, tau, end, "A", (ho,), lam_s, C_by_pb, breadth_rule, lam_s)
               for lam_s in LAM_DO_NHAY for k, (tau, end) in enumerate(zip(taus, ends))]
-        with Pool(jobs, initializer=_init, initargs=(proc,)) as pool:
+        with Pool(jobs, initializer=_init, initargs=(proc, den)) as pool:
             res2 = pool.map(_task, jl) if jobs > 1 else [_task(j) for j in jl]
         dn, _ = _bang_tin_hieu(res2, h, pn, ten=lambda pb, ho_, tag: f"A_{ho_}_lam{tag:g}")
         dn = dn[[c for c in dn.columns if not c.endswith(("_prob_tho", "_moc"))]]
         for lam_s in LAM_DO_NHAY:                      # Jump Model online OOS cùng λ (mốc so sánh của H2 khi λ đổi)
-            dn[f"jump_lam{lam_s:g}"] = jump_online_oos(_CTX["r"], lam_s).reindex(dn.index).to_numpy()
+            dn[f"jump_lam{lam_s:g}"] = jump_online_oos(_CTX["r"], lam_s, first_tau=first_tau).reindex(dn.index).to_numpy()
     return S, M, {"M2": m2, "M3": m3, "h": h, "bang_h": bang_h}, dn
 
 
@@ -506,42 +535,129 @@ def jump_online_oos(r, lam, first_tau=t1.FIRST_TAU, train_start=t1.TRAIN_START, 
     return pd.Series(sig[taus[0] + 1:], index=[str(d.date()) for d in dates[taus[0] + 1:]])
 
 
+CHON_DEN = "2015-12-31"
+
+
+def chon_mot_lan(proc, lam, breadth_rule, phien_ban=tuple(PHIEN_BAN), ho_list=HO, log=print):
+    """M2, M3, h tại mốc τ0 = 31/12/2015 với dữ liệu cắt khi đọc tại 31/12/2015 (không sinh tín hiệu OOS).
+    Dùng đúng các hàm và seed như run() ở mốc 0, nên cho cùng lựa chọn."""
+    _init(proc, CHON_DEN)
+    dates = _CTX["r"].index
+    if dates.max() > pd.Timestamp(CHON_DEN):
+        raise RuntimeError("chế độ --chi-chon chỉ được dùng dữ liệu đến 31/12/2015")
+    tau0 = dates.get_loc(pd.Timestamp(t1.FIRST_TAU))
+    pn = _CTX["phien_nam"]
+    C_by_pb, m2 = {}, {}
+    for pb in phien_ban:
+        m2[pb] = m2_chon_C(_CTX, pb, lam, tau0, breadth_rule)
+        C_by_pb[pb] = m2[pb]["C"]
+        log(f"M2 {pb}: C = {m2[pb]['C']:g} (C có deviance nhỏ nhất {m2[pb]['C_best']:g}; chạm mép lưới: "
+            f"{m2[pb]['cham_mep']})")
+    rows, probs, _ = mot_moc(_CTX, 0, tau0, tau0, "A", ho_list, lam, C_by_pb, breadth_rule)
+    m3 = m3_chon_ho(rows)
+    log(f"M3: họ chính = {m3['ho_chinh']} | BAC trên V (ngưỡng 0,5, chưa làm mượt) {m3['bac_V_05']} | SE {m3['se']:.4f}")
+    h, bang_h = chon_h(probs[m3["ho_chinh"]], pn)
+    log(f"Q011: halflife làm mượt h = {h} | theo h: " + "; ".join(
+        f"h={k}: ngưỡng {v['nguong']:.2f} {v['co'] or 'đạt'} BAC {v['bac_V']:.3f} FA {v['fa_V']:.2f}"
+        for k, v in bang_h.items()))
+    r0 = rows[0]
+    log(f"Mốc τ0 {r0['tau']}: t* {r0['t_sao']} | C {r0['C_tu']} -> {r0['C_den']} | V {r0['V_tu']} -> {r0['V_den']} | "
+        f"báo động giả/năm của Jump Model online trên V {r0['fa_V_jump']:.2f}")
+    return {"tau0": str(dates[tau0].date()), "du_lieu_den": str(dates.max().date()), "M2": m2, "C": C_by_pb,
+            "M3": m3, "h": h, "theo_h": bang_h}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--jobs", type=int, default=8)
     ap.add_argument("--breadth-rule", choices=["tau", "gop"], default=None,
                     help="Q010 mục 6: xử lý giai đoạn biên độ thiếu trong dữ liệu huấn luyện (bắt buộc nếu chạy B)")
-    ap.add_argument("--phien-ban", nargs="*", default=list(PHIEN_BAN))
+    ap.add_argument("--phien-ban", nargs="*", default=None)
+    ap.add_argument("--thu", action="store_true", help="R0: chỉ đọc dữ liệu đến 31/12/2015, tín hiệu 2013–2015")
+    ap.add_argument("--chay-lai", default=None, help="lý do chạy lại OOS (ghi vào nhật ký)")
+    ap.add_argument("--chi-chon", action="store_true",
+                    help="chỉ tính M2, M3, h tại 31/12/2015, dữ liệu cắt khi đọc tại 31/12/2015; không sinh tín hiệu")
     args = ap.parse_args(argv)
+    import r1_chay_oos as r1
+    if args.chi_chon:
+        return main_chi_chon(args, r1)
+    if not args.thu:
+        if XGBClassifier is None:                        # Q010 mục 2: M3 phải so đủ 3 họ
+            r1.dung_neu_loi(["thiếu xgboost: chế độ OOS cần đủ 3 họ classifier (cài xgboost==2.1.1 trong env thesis)"])
+        r1.dung_neu_loi(r1.kiem_tra_truoc_oos("m1_tang2.py", chay_lai=args.chay_lai))
+    # R0: A' và B bắt đầu 2009 nên đoạn C ở các mốc 2013–2015 ngắn hơn 252 phiên -> chỉ chạy thử A, A0, A_bo08
+    phien_ban = args.phien_ban or (["A", "A0", "A_bo08"] if args.thu else list(PHIEN_BAN))
+    if args.thu:
+        first_tau, tu, den, hau_to = THU["first_tau"], THU["tu"], THU["den"], "_thu"
+    else:
+        first_tau, tu, den, hau_to = t1.FIRST_TAU, "2016-01-01", None, ""
     t0 = time.time()
     cfg = json.loads((PROC / "s4_chon_cau_hinh.json").read_text(encoding="utf-8"))
     lam = cfg["lambda"]["chon"]
-    L = [f"M1–M3 - tầng 2 | {time.strftime('%Y-%m-%d %H:%M:%S')}",
+    L = [f"M1–M3 - tầng 2{' (CHẠY THỬ R0)' if args.thu else ''} | {time.strftime('%Y-%m-%d %H:%M:%S')}",
          f"Python {platform.python_version()} | numpy {np.__version__} | scipy {scipy.__version__} | pandas {pd.__version__}"
          f" | scikit-learn {sklearn.__version__} | xgboost {XGB_VERSION} | {platform.platform()}",
-         f"λ = {lam:g} | V = {V_LEN} phiên | phiên bản {args.phien_ban} | quy tắc breadth {args.breadth_rule} | seed {SEED}", ""]
+         f"λ = {lam:g} | V = {V_LEN} phiên | phiên bản {phien_ban} | quy tắc breadth {args.breadth_rule} | seed {SEED} | "
+         f"mốc đầu {first_tau} | dữ liệu đến {den or '31/12/2025'}", ""]
     print("\n".join(L), flush=True)
     ho_list = HO if XGBClassifier is not None else ("logistic", "rf")
-    S, M, chon, dn = run(PROC, args.jobs, lam, args.breadth_rule, tuple(args.phien_ban), ho_list,
-                         log=lambda s: (print(s, flush=True), L.append(s)))
-    S.loc["2016-01-01":"2025-12-31"].to_csv(PROC / "m1_tin_hieu.csv")
-    M.to_csv(PROC / "m1_moc.csv", index=False)
-    (PROC / "m1_chon.json").write_text(json.dumps(chon, ensure_ascii=False, indent=1, default=float), encoding="utf-8")
+    S, M, chon, dn = run(PROC, args.jobs, lam, args.breadth_rule, tuple(phien_ban), ho_list,
+                         log=lambda s: (print(s, flush=True), L.append(s)), first_tau=first_tau, den=den)
+    f_s, f_m, f_c, f_d, f_l = (PROC / f"m1{hau_to}_tin_hieu.csv", PROC / f"m1{hau_to}_moc.csv",
+                               PROC / f"m1{hau_to}_chon.json", PROC / f"m1{hau_to}_do_nhay_lambda.csv",
+                               PROC / f"m1{hau_to}_kiem_dinh.txt")
+    S.loc[tu:(den or "2025-12-31")].to_csv(f_s)
+    M.to_csv(f_m, index=False)
+    f_c.write_text(json.dumps(chon, ensure_ascii=False, indent=1, default=float), encoding="utf-8")
     if dn is not None:
-        dn.to_csv(PROC / "m1_do_nhay_lambda.csv")
+        dn.to_csv(f_d)
     L.append("")
     for (pb, ho), g in M.groupby(["phien_ban", "ho"]):
-        L.append(f"{pb:>3} {ho:<8}: ngưỡng trung vị {g['nguong'].median():.2f} | mốc không ngưỡng nào đạt (0,95) "
+        L.append(f"{pb:>6} {ho:<8}: ngưỡng trung vị {g['nguong'].median():.2f} | mốc không ngưỡng nào đạt (0,95) "
                  f"{int((g['co'] == 'khong_nguong_dat').sum())} | nhãn C một lớp {int((g['co'] == 'nhan_C_mot_lop').sum())}"
-                 f" | mốc có z-score breadth theo quy tắc Q010 mục 6: {int((g['co_zscore'] != '').sum())}")
-    for pb in ("A", "A'", "B"):
+                 f" | mốc có z-score breadth theo quy tắc Q010 mục 6: {int((g['co_zscore'].fillna('') != '').sum())}")
+    for pb in ("A", "A'", "B", "A_bo08"):
         g = M[(M["phien_ban"] == pb) & (M["ho"] == M["ho"].iloc[0])]
         if len(g):
-            cnt = {c: float(np.mean([c in s.split(";") for s in g["vi_mo_T"]])) for c in VI_MO}
+            cnt = {c: float(np.mean([c in str(s).split(";") for s in g["vi_mo_T"]])) for c in VI_MO}
             L.append(f"Tỷ lệ mốc giữ biến vĩ mô ({pb}, fit đến τ): " + ", ".join(f"{c} {v:.2f}" for c, v in cnt.items()))
     L.append(f"Thời gian chạy: {(time.time() - t0) / 60:.1f} phút")
-    (PROC / "m1_kiem_dinh.txt").write_text("\n".join(L) + "\n", encoding="utf-8")
-    print("\n".join(L[-8:]))
+    f_l.write_text("\n".join(L) + "\n", encoding="utf-8")
+    r1.ghi_nhat_ky("m1_tang2.py", "thu" if args.thu else "oos",
+                   {"lam": lam, "phien_ban": phien_ban, "breadth_rule": args.breadth_rule, "jobs": args.jobs,
+                    "first_tau": first_tau, "h": chon.get("h"), "ho_chinh": (chon.get("M3") or {}).get("ho_chinh"),
+                    "chay_lai": args.chay_lai}, SEED, [f_s, f_m, f_c, f_d],
+                   dau_vao=[PROC / "d1_vnindex.csv", PROC / "d2_rf.csv", PROC / "f1_feature.csv",
+                            PROC / "s4_chon_cau_hinh.json"])
+    print("\n".join(L[-10:]))
+
+
+def main_chi_chon(args, r1):
+    if XGBClassifier is None:
+        r1.dung_neu_loi(["thiếu xgboost: M3 cần đủ 3 họ classifier (cài xgboost==2.1.1 trong env thesis)"])
+    if args.breadth_rule is None:
+        r1.dung_neu_loi(["chế độ --chi-chon chạy cả phiên bản B: cần --breadth-rule"])
+    t0 = time.time()
+    cfg = json.loads((PROC / "s4_chon_cau_hinh.json").read_text(encoding="utf-8"))
+    lam = cfg["lambda"]["chon"]
+    phien_ban = args.phien_ban or list(PHIEN_BAN)
+    L = [f"M2, M3, h - chọn một lần trước OOS | {time.strftime('%Y-%m-%d %H:%M:%S')}",
+         f"Python {platform.python_version()} | numpy {np.__version__} | scipy {scipy.__version__} | pandas {pd.__version__}"
+         f" | scikit-learn {sklearn.__version__} | xgboost {XGB_VERSION} | {platform.platform()}",
+         f"λ = {lam:g} | V = {V_LEN} phiên | phiên bản {phien_ban} | quy tắc breadth {args.breadth_rule} | seed {SEED} | "
+         f"dữ liệu đến {CHON_DEN}", ""]
+    print("\n".join(L), flush=True)
+    chon = chon_mot_lan(PROC, lam, args.breadth_rule, tuple(phien_ban), HO,
+                        log=lambda s: (print(s, flush=True), L.append(s)))
+    L.append(f"Thời gian chạy: {(time.time() - t0) / 60:.1f} phút")
+    f_c, f_l = PROC / "m1_chon_truoc_oos.json", PROC / "m1_chon_truoc_oos_kiem_dinh.txt"
+    f_c.write_text(json.dumps(chon, ensure_ascii=False, indent=1, default=float), encoding="utf-8")
+    f_l.write_text("\n".join(L) + "\n", encoding="utf-8")
+    r1.ghi_nhat_ky("m1_tang2.py", "chon", {"lam": lam, "phien_ban": phien_ban, "breadth_rule": args.breadth_rule,
+                                           "du_lieu_den": CHON_DEN, "h": chon["h"],
+                                           "ho_chinh": chon["M3"]["ho_chinh"], "C": chon["C"]}, SEED, [f_c],
+                   dau_vao=[PROC / "d1_vnindex.csv", PROC / "d2_rf.csv", PROC / "f1_feature.csv",
+                            PROC / "s4_chon_cau_hinh.json"])
 
 
 if __name__ == "__main__":

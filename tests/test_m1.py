@@ -117,26 +117,32 @@ def test_quy_tac_nguong():
 
 
 @pytest.mark.skipif(not CO_DU_LIEU, reason="cần data/processed")
-def test_cat_chuoi_va_nhan_tai_tau():
-    r, close, F, X = m1.load_all()
+@pytest.mark.parametrize("pb,rule", [("A", None), ("B", "tau")])
+def test_cat_chuoi_va_nhan_tai_tau(monkeypatch, pb, rule):
+    """Cắt dữ liệu ngay tại τ+1: xác suất của phiên τ+1, xác suất trên V, nhãn LT trên V và báo động giả của Jump Model
+    trên V không đổi. Chỉ dùng dữ liệu đến 31/12/2015 (mốc thử 2013); V = 252 phiên để phiên bản B (từ 2009) đủ đoạn C
+    và quy tắc breadth dự phòng (Q010 mục 6) được kích hoạt."""
+    monkeypatch.setattr(m1, "V_LEN", 252)
+    r, close, F, X = m1.load_all(den="2015-12-31")
+    assert r.index.max() <= pd.Timestamp("2015-12-31") and F.index.max() <= pd.Timestamp("2015-12-31")
     ctx = dict(r=r, close=close, F=F, X=X, phien_nam=m1.phien_moi_nam(r.index))
-    taus = m1.t1.refit_points(r.index)
-    k = 3
+    taus = m1.t1.refit_points(r.index, "2012-12-31")
+    k = 6
     tau, end = taus[k], taus[k + 1]
-    rows, probs, idxO = m1.mot_moc(ctx, k, tau, end, "A", ("logistic",), 5 / 3, {"A": 0.1}, None)
-    cut = r.index[end]
-    r2 = r.loc[:cut]
-    close2 = close.loc[:cut]
-    F2 = F.loc[:cut]
-    X2 = m1.m.jump_features(r2.to_numpy(float) / 100.0)
-    ctx2 = dict(r=r2, close=close2, F=F2, X=X2, phien_nam=ctx["phien_nam"])
-    rows2, probs2, _ = m1.mot_moc(ctx2, k, tau, end, "A", ("logistic",), 5 / 3, {"A": 0.1}, None)
-    for key in ("pO", "pV"):
-        assert np.allclose(probs["logistic"][key], probs2["logistic"][key])
-    assert probs["logistic"]["fa_jm"] == probs2["logistic"]["fa_jm"]
-    assert np.array_equal(probs["logistic"]["lab_V"], probs2["logistic"]["lab_V"])
+    rows, probs, idxO = m1.mot_moc(ctx, k, tau, end, pb, ("logistic",), 5 / 3, {pb: 0.1}, rule)
+    cut = r.index[tau + 1]
+    r2, close2, F2 = r.loc[:cut], close.loc[:cut], F.loc[:cut]
+    ctx2 = dict(r=r2, close=close2, F=F2, X=m1.m.jump_features(r2.to_numpy(float) / 100.0), phien_nam=ctx["phien_nam"])
+    rows2, probs2, idxO2 = m1.mot_moc(ctx2, k, tau, tau + 1, pb, ("logistic",), 5 / 3, {pb: 0.1}, rule)
+    a, b = probs["logistic"], probs2["logistic"]
+    assert len(idxO2) == 1 and idxO2[0] == idxO[0]
+    assert a["pO"][0] == pytest.approx(b["pO"][0], abs=1e-12)
+    assert np.allclose(a["pV"], b["pV"]) and np.array_equal(a["lab_V"], b["lab_V"]) and a["fa_jm"] == b["fa_jm"]
     assert rows[0]["t_sao"] == rows2[0]["t_sao"] and rows[0]["vi_mo_T"] == rows2[0]["vi_mo_T"]
-    assert pd.Timestamp(rows[0]["t_sao"]) <= r.index[tau] and pd.Timestamp(rows[0]["V_den"]) == pd.Timestamp(rows[0]["t_sao"])
+    assert pd.Timestamp(rows[0]["V_den"]) == pd.Timestamp(rows[0]["t_sao"]) <= r.index[tau]
+    if pb == "B":
+        assert rows[0]["co_zscore"] != ""                  # quy tắc dự phòng đã được kích hoạt
+
 
 
 def test_ewm_nhan_qua_va_noi_lien():
@@ -180,3 +186,30 @@ def test_chon_h():
         assert h == min(x for x in dat if abs(bang[str(x)]["bac_V"] - best) < 1e-12)
     else:
         assert h == min(m1.H_GRID, key=lambda x: (bang[str(x)]["fa_V"], x))
+
+
+def test_bo_doan_2008():
+    d = pd.bdate_range("2007-01-01", "2009-12-31")
+    a, b = 0, len(d)
+    full = m1.chi_so_huan_luyen(d, a, b, "A")
+    bo = m1.chi_so_huan_luyen(d, a, b, "A_bo08")
+    bi_bo = d[np.setdiff1d(full, bo)]
+    assert bi_bo.min() == pd.Timestamp("2008-03-27") and bi_bo.max() == pd.Timestamp("2008-08-15")
+    assert len(full) - len(bo) == len(pd.bdate_range("2008-03-27", "2008-08-15"))
+
+
+def test_fit_predict_khong_co_phien_oos():
+    rng = np.random.default_rng(0)
+    Xtr, ytr = rng.normal(size=(50, 3)), np.r_[np.zeros(25, int), np.ones(25, int)]
+    p, mot_lop = m1.fit_predict("logistic", Xtr, ytr, np.empty((0, 3)), 0.1)
+    assert p.shape == (0,) and mot_lop is False
+
+
+def test_chia_fold_e0_nhu_cu_va_khoang_loai():
+    n = 1003
+    for (tr, te), te_cu in zip(m1.chia_fold(n, 5, 0), np.array_split(np.arange(n), 5)):
+        assert np.array_equal(te, te_cu) and np.array_equal(tr, np.setdiff1d(np.arange(n), te_cu))
+    for tr, te in m1.chia_fold(n, 5, 63):
+        d = np.minimum(np.abs(tr[:, None] - te[None, :]).min(axis=1), 10 ** 9)
+        assert (d > 63).all()                             # không phiên train nào cách khối test <= 63 phiên
+        assert len(tr) >= n - len(te) - 2 * 63

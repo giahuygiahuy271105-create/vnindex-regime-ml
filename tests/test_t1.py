@@ -61,3 +61,19 @@ def test_cat_chuoi():
         for c in ("gauss_hmm_prob", "t_hmm_prob", "jump", "ma", "vol", "lt_online"):
             a, b = part.loc[d, c], full.loc[d, c]
             assert (abs(a - b) < 1e-10) if c.endswith("prob") else (a == b), (cut, c, a, b)
+
+
+def test_load_returns_cat_khi_doc(tmp_path):
+    """R0: dữ liệu sau `den` bị bỏ ngay khi đọc; một giá trị hỏng sau `den` không ảnh hưởng."""
+    d = pd.bdate_range("2015-12-01", "2016-01-29")
+    close = 100 * np.exp(np.cumsum(np.full(len(d), 0.001)))
+    close[-3] = np.nan
+    pd.DataFrame({"date": d, "close": close}).to_csv(tmp_path / "d1_vnindex.csv", index=False)
+    pd.DataFrame({"date": d, "rf": 0.0001}).to_csv(tmp_path / "d2_rf.csv", index=False)
+    r, c = t1.load_returns(tmp_path, den="2015-12-31")
+    assert r.index.max() <= pd.Timestamp("2015-12-31") and c.index.max() <= pd.Timestamp("2015-12-31")
+    try:
+        t1.load_returns(tmp_path)
+        raise AssertionError("phải báo thiếu lợi suất khi đọc cả chuỗi")
+    except ValueError:
+        pass
