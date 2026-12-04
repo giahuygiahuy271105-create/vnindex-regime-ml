@@ -61,3 +61,13 @@ def test_dsr_vi_du_bai_bao():
     # Bailey & López de Prado (2014, tr. 99): SR năm 2,5; T = 1250; γ3 = −3; γ4 = 10; N = 100; V[SR] năm = 1/2
     d, sr0 = b.dsr(2.5 / math.sqrt(250), 1250, -3, 10, 0.5 / 250, 100)
     assert abs(sr0 - 0.1132) < 5e-4 and abs(d - 0.9004) < 2e-3
+
+
+def test_calmar_tinh_tay():
+    idx = pd.bdate_range("2020-01-01", periods=4)
+    ret = pd.Series([0.10, -0.20, 0.05, 0.0], index=idx)
+    rf = pd.Series(0.0, index=idx)
+    c = b.chi_so(ret, rf, 250.0)
+    # tài sản 1.1 → 0.88 → 0.924 → 0.924; MDD = 0.88/1.1 − 1 = −0.2; lợi suất vượt TB năm hóa = −0.0125 × 250
+    assert abs(c["max_drawdown"] + 0.2) < 1e-12
+    assert abs(c["calmar"] - (-0.0125 * 250 / 0.2)) < 1e-9

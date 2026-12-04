@@ -7,6 +7,7 @@ B1 – Chiến lược: Bull thì nắm VN-Index, Bear thì giữ tiền hưởn
      hai; không tất toán cuối kỳ. VN-Index là chỉ số giá (không gồm cổ tức) – nêu ở hạn chế (Huy chốt 03/12/2026).
      MA200: Bear khi giá đóng cửa < trung bình 200 phiên gần nhất kể cả t (Huy chốt 03/12/2026).
      Sharpe: trung bình / độ lệch chuẩn của lợi suất vượt rf hằng ngày × √249,8 (số phiên trung bình mỗi năm 2016–2025).
+     Calmar (mô tả, Q017): lợi suất vượt rf trung bình năm hóa / |Max Drawdown| (Shu, Yu & Mulvey 2024a, tr. 15, Bảng 4).
 B2 – RQ3.1: A logistic so với buy-and-hold; RQ3.2: A so với MA 10 và so với volatility. Mỗi so sánh:
      C (chính): khoảng tin cậy studentized bằng circular block bootstrap của cặp lợi suất vượt, M = 499; p-value theo
        Ledoit & Wolf (2008, tr. 853–855, pt. 6–9); sai số chuẩn trong mẫu bootstrap theo khối (tr. 854);
@@ -88,7 +89,8 @@ def chi_so(ret, rf, phien_nam):
     nam = len(ret) / phien_nam
     return {"sharpe_nam": float(ex.mean() / ex.std(ddof=1) * math.sqrt(phien_nam)),
             "loi_suat_nam": float(w.iloc[-1] ** (1 / nam) - 1), "bien_dong_nam": float(ret.std(ddof=1) * math.sqrt(phien_nam)),
-            "max_drawdown": float(dd.min()), "tai_san_cuoi": float(w.iloc[-1])}
+            "max_drawdown": float(dd.min()), "tai_san_cuoi": float(w.iloc[-1]),
+            "calmar": float(ex.mean() * phien_nam / abs(dd.min())) if dd.min() < 0 else float("nan")}
 
 
 # ------------------------------------------------------------------------------------------------------ B2: Ledoit–Wolf
