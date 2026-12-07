@@ -191,7 +191,7 @@ def hinh_3_1(plt, ctx):
     ax.add_patch(FancyBboxPatch((0.05, 3.35), 9.9, 2.75, boxstyle="round,pad=0,rounding_size=0.08", fc="#eef4fc", ec="none"))
     ax.add_patch(FancyBboxPatch((0.05, -0.7), 9.9, 3.85, boxstyle="round,pad=0,rounding_size=0.08", fc="#fdf1ea", ec="none"))
     ax.text(0.2, 5.92, "Dữ liệu đến 2015: mọi lựa chọn thiết kế", fontsize=9, color="#1f5fae", weight="bold")
-    ax.text(0.2, -0.6, "OOS 2016–2025: chạy một lần, không chỉnh sau khi có kết quả", fontsize=9, color="#b4531c",
+    ax.text(0.2, -0.6, "OOS 2016–2025: chỉ tính metric sau khi mọi lựa chọn đã cố định", fontsize=9, color="#b4531c",
             weight="bold")
 
     def hop(x, y, w, h, tieu_de, dong, mau):
@@ -207,12 +207,12 @@ def hinh_3_1(plt, ctx):
             ax.text((a[0] + b[0]) / 2 + dx, (a[1] + b[1]) / 2 + dy, chu, fontsize=7.8, color=XAM, ha="center",
                     va="center", bbox=dict(fc="white", ec="none", pad=1))
 
-    mp = hop(0.25, 3.6, 2.6, 2.1, "Mô phỏng 3 DGP", "ước lượng trên 2006–2015\nchọn λ, MA, volatility (1-SE)\n"
+    mp = hop(0.25, 3.6, 2.6, 2.1, "Mô phỏng 4 DGP", "ước lượng trên 2006–2015\nchọn λ, MA, volatility (1-SE)\n"
                                                    "kiểm tra độ vững RQ1", "#257de0")
     d = hop(3.25, 3.6, 2.6, 2.1, "Dữ liệu 2005–2025", "VN-Index, lãi suất phi rủi ro\n7 biến vĩ mô\ncổ phiếu HOSE (breadth)",
             "#257de0")
-    lt = hop(6.3, 3.6, 2.2, 2.1, "Nhãn tham chiếu LT", "bộ lọc (15%, 15%)\ngán ex-post\nchỉ dùng để chấm", "#9c9c9c")
-    t1_ = hop(0.25, 0.4, 2.6, 2.25, "Tầng 1 (online)", "Gaussian HMM\nStudent-t HMM\nJump Model", "#f47230")
+    lt = hop(6.3, 3.6, 2.2, 2.1, "Nhãn tham chiếu LT", "bộ lọc (15%, 15%)\ngán ex post\nchỉ dùng để chấm", "#9c9c9c")
+    t1_ = hop(0.25, 0.4, 2.6, 2.25, "Tầng 1 (trực tuyến)", "Gaussian HMM\nStudent-t HMM\nJump Model", "#f47230")
     t2 = hop(3.25, 0.4, 2.6, 2.25, "Tầng 2 (walk-forward)", "học nhãn Jump Model\nlọc biến vĩ mô (t_HAC)\nchọn ngưỡng trên V\n"
                                                              "refit mỗi 21 phiên", "#f47230")
     ch = hop(6.3, 0.4, 2.05, 2.25, "Chấm OOS", "độ trễ, báo động giả\nnhấp nháy, BAC\nRQ1, RQ2", "#f47230")
@@ -256,6 +256,9 @@ def hinh_3_2(plt, ctx):
                        Patch(color="#00b894", label="Dùng mô hình đến mốc kế tiếp (21 phiên)")],
               loc="lower left", fontsize=8.3, ncol=2, bbox_to_anchor=(0, -0.42))
     ax.set_xlim(pd.Timestamp("2005-06-01"), pd.Timestamp("2026-06-01"))
+    import matplotlib.dates as mdates
+    ax.xaxis.set_major_locator(mdates.YearLocator(2, month=1, day=1))
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%Y"))
     return luu(fig, "3.2", "walk_forward", "Lịch walk-forward của tầng 2 (phiên bản A, một số mốc refit trong 119 mốc)",
                "Tác giả tính toán từ m1_moc.csv.")
 
