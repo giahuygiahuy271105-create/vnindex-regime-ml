@@ -1,4 +1,4 @@
-"""Hình cho khóa luận (đánh số theo chương), có tô nổi bật insight (yêu cầu 04/12/2026).
+"""Hình cho khóa luận (đánh số theo chương; hình phụ lục Chương 4 đánh số PL4.x), có tô nổi bật insight (yêu cầu 04/12/2026).
 
 Chỉ đọc kết quả đã lưu trong data/processed (và tín hiệu OOS đã kiểm SHA-256 qua e1_e2_cham_oos.run); không ước lượng,
 không chọn tham số, không ghi nhật ký chạy. Hình 4.3 fit lại Jump Model trên 2006–2015 bằng đúng hàm và seed của
@@ -6,7 +6,7 @@ m1_tang2 (như hinh_chan_doan.py). Tên hình đặt dưới hình trong Word, n
 từng hình ghi ở hinh/khoa_luan/chu_thich.md. Số thập phân dùng dấu phẩy.
 
 Chạy: python scripts/hinh_khoa_luan.py            (mọi hình)
-      python scripts/hinh_khoa_luan.py --chi 4.12  (một hình)
+      python scripts/hinh_khoa_luan.py --chi 4.9  (một hình; hình phụ lục: --chi PL4.1)
 """
 from __future__ import annotations
 
@@ -441,7 +441,7 @@ def hinh_4_5(plt, ctx):
                "Tác giả tính toán.")
 
 
-def hinh_4_6(plt, ctx):
+def hinh_pl4_1(plt, ctx):
     D = pd.read_csv(PROC / "s7_danh_doi.csv")
     D = D[np.isfinite(D["fa_nam_tb"]) & np.isfinite(D["M_gop"])]
     H = pd.read_csv(PROC / "s6_h1.csv")
@@ -475,12 +475,12 @@ def hinh_4_6(plt, ctx):
     axs[0].set_ylabel("Tỷ lệ đợt bị bỏ lỡ (gộp)")
     axs[0].legend(fontsize=8, loc="center right")
     fig.tight_layout()
-    return luu(fig, "4.6", "danh_doi_mo_phong", "Đánh đổi bỏ lỡ – báo động giả trên mô phỏng (bộ kiểm định, 200 chuỗi mỗi "
+    return luu(fig, "PL4.1", "danh_doi_mo_phong", "Đánh đổi bỏ lỡ – báo động giả trên mô phỏng (bộ kiểm định, 200 chuỗi mỗi "
                                                  "DGP; sao: Gaussian HMM ngưỡng 0,5; nền xanh: vùng tốt hơn sao ở cả hai trục)",
                "Tác giả tính toán từ s7_danh_doi.csv và s6_h1.csv.")
 
 
-def hinh_4_7(plt, ctx):
+def hinh_4_6(plt, ctx):
     B5 = ctx["R"]["B5"]
     use = B5[~B5["vat_moc_Q007"].astype(bool)].reset_index(drop=True)
     fig, ax = plt.subplots(figsize=(9, 3.9))
@@ -502,11 +502,11 @@ def hinh_4_7(plt, ctx):
     ax.set_xlim(-2, xmax + 30)
     ax.axvline(0, color="#cccccc", lw=1, zorder=0)
     ax.legend(ncol=2, fontsize=8.5, loc="lower center", bbox_to_anchor=(0.45, -0.42))
-    return luu(fig, "4.7", "do_tre_tung_dot", "Độ trễ phát hiện từng đợt Bear OOS (nền đỏ nhạt: đợt 2022; vạch xám nối tầng 2 "
+    return luu(fig, "4.6", "do_tre_tung_dot", "Độ trễ phát hiện từng đợt Bear OOS (nền đỏ nhạt: đợt 2022; vạch xám nối tầng 2 "
                                               "A với Jump Model trực tuyến)", "Tác giả tính toán từ e1_bang5_dot.csv.")
 
 
-def hinh_4_8(plt, ctx):
+def hinh_4_7(plt, ctx):
     DD = pd.read_csv(PROC / "e3_danh_doi.csv")
     b = ctx["R"]["B4"][ctx["R"]["B4"]["giai_doan"] == "toan_mau"].set_index("mo_hinh")
     fj, dj = float(b.loc["jump", "false_alarm_nam"]), float(b.loc["jump", "do_tre_trung_vi"])
@@ -544,12 +544,12 @@ def hinh_4_8(plt, ctx):
     ax.set_ylim(-2, 44)
     truc_vn(ax, "x")
     ax.legend(fontsize=8.5, loc="upper right")
-    return luu(fig, "4.8", "danh_doi_oos", "Đánh đổi độ trễ – báo động giả trên OOS 2016–2025 (điểm rỗng: có đợt bị bỏ lỡ; "
+    return luu(fig, "4.7", "danh_doi_oos", "Đánh đổi độ trễ – báo động giả trên OOS 2016–2025 (điểm rỗng: có đợt bị bỏ lỡ; "
                                            "nền xanh: tốt hơn Jump Model trực tuyến ở cả hai trục)",
                "Tác giả tính toán từ e3_danh_doi.csv và e1_bang4.csv.")
 
 
-def hinh_4_9(plt, ctx):
+def hinh_4_8(plt, ctx):
     E = pd.read_csv(PROC / "e3_do_nhay.csv")
     fig, axs = plt.subplots(1, 2, figsize=(11, 5.4), gridspec_kw={"width_ratios": [18, 11], "wspace": 0.75})
     for ax, (cq, ten) in zip(axs, (("RQ2.1", "RQ2.1: A so với Jump Model trực tuyến"), ("RQ2.2", "RQ2.2: B so với A'"))):
@@ -576,12 +576,12 @@ def hinh_4_9(plt, ctx):
     h, l = axs[0].get_legend_handles_labels()
     axs[0].legend(h + [Patch(color="#e4f4ea")], l + ["vùng p ≤ 0,05"], fontsize=8.3, loc="lower center",
                   bbox_to_anchor=(0.75, -0.2), ncol=3)
-    return luu(fig, "4.9", "do_nhay_rq2", "Độ nhạy của RQ2 theo 29 biến thể: p của sign test và điều kiện báo động giả "
+    return luu(fig, "4.8", "do_nhay_rq2", "Độ nhạy của RQ2 theo 29 biến thể: p của sign test và điều kiện báo động giả "
                                           "(nền xanh: vùng p ≤ 0,05; cột phải: số đợt nhanh hơn/tổng số đợt)",
                "Tác giả tính toán từ e3_do_nhay.csv.")
 
 
-def hinh_4_10(plt, ctx):
+def hinh_pl4_2(plt, ctx):
     d = pd.read_csv(PROC / "m1_moc.csv")
     d = d[(d["phien_ban"] == "A") & (d["ho"] == "logistic")].copy()
     d["tau"] = pd.to_datetime(d["tau"])
@@ -607,11 +607,11 @@ def hinh_4_10(plt, ctx):
     for a_ in ax:
         truc_vn(a_)
     truc_nam(ax[2])
-    return luu(fig, "4.10", "chan_doan_moc", "Tầng 2, phiên bản A theo 119 mốc refit: tỷ lệ Bear của nhãn target, ngưỡng θ "
+    return luu(fig, "PL4.2", "chan_doan_moc", "Tầng 2, phiên bản A theo 119 mốc refit: tỷ lệ Bear của nhãn target, ngưỡng θ "
                                              "và báo động giả trên V", "Tác giả tính toán từ m1_moc.csv.")
 
 
-def hinh_4_11(plt, ctx):
+def hinh_pl4_3(plt, ctx):
     import matplotlib.dates as mdates
     from matplotlib.colors import ListedColormap
     d = pd.read_csv(PROC / "m1_moc.csv")
@@ -639,11 +639,11 @@ def hinh_4_11(plt, ctx):
                     fontsize=8.6, color=XAU, weight="bold", bbox=dict(fc="white", ec="none", pad=1))
     ax.xaxis_date()
     truc_nam(ax)
-    return luu(fig, "4.11", "bien_vi_mo", "Biến vĩ mô được giữ tại từng mốc refit (phiên bản A, |t_HAC| ≥ 1,96; xanh: giữ)",
+    return luu(fig, "PL4.3", "bien_vi_mo", "Biến vĩ mô được giữ tại từng mốc refit (phiên bản A, |t_HAC| ≥ 1,96; xanh: giữ)",
                "Tác giả tính toán từ m1_moc.csv và e4_vi_mo.csv.")
 
 
-def hinh_4_12(plt, ctx):
+def hinh_4_9(plt, ctx):
     RET = pd.read_csv(PROC / "b1_loi_suat.csv", parse_dates=["date"]).set_index("date")
     B7 = pd.read_csv(PROC / "b1_bang7.csv", index_col=0)
     fig, ax = plt.subplots(2, 1, figsize=(10.5, 6.4), sharex=True, gridspec_kw={"height_ratios": [2.2, 1.2], "hspace": .07})
@@ -686,12 +686,12 @@ def hinh_4_12(plt, ctx):
                                                   ("A_logistic", "buy_hold", "ma200")),
                transform=ax[0].transAxes, ha="right", fontsize=8.3, bbox=dict(fc="white", ec="#dddddd", pad=3))
     truc_nam(ax[1])
-    return luu(fig, "4.12", "gia_tri_tai_san", "Giá trị tài sản sau phí và drawdown của tầng 2 (A) so với buy-and-hold, "
+    return luu(fig, "4.9", "gia_tri_tai_san", "Giá trị tài sản sau phí và drawdown của tầng 2 (A) so với buy-and-hold, "
                                                "OOS 2016–2025 (tín hiệu ngày t, giao dịch đóng cửa t+1)",
                "Tác giả tính toán từ b1_loi_suat.csv và b1_bang7.csv.")
 
 
-def hinh_4_13(plt, ctx):
+def hinh_4_10(plt, ctx):
     K = pd.read_csv(PROC / "b2_h3.csv")
     pn = len(pd.read_csv(PROC / "b1_loi_suat.csv")) / 10.0
     ten = {"RQ3.1": "RQ3.1: A − Buy-and-hold", "RQ3.2_ma": "RQ3.2: A − MA 10", "RQ3.2_vol": "RQ3.2: A − Volatility"}
@@ -707,19 +707,19 @@ def hinh_4_13(plt, ctx):
     ax.invert_yaxis()
     ax.set_xlabel("Chênh lệch Sharpe năm hóa sau phí (khoảng tin cậy 95%, sai số chuẩn HAC)")
     truc_vn(ax, "x")
-    return luu(fig, "4.13", "delta_sharpe", "Chênh lệch Sharpe sau phí của tầng 2 (A) so với các mốc, kèm khoảng tin cậy 95% "
+    return luu(fig, "4.10", "delta_sharpe", "Chênh lệch Sharpe sau phí của tầng 2 (A) so với các mốc, kèm khoảng tin cậy 95% "
                                             "(mọi khoảng đều chứa 0)", "Tác giả tính toán từ b2_h3.csv.")
 
 
 HINH = {"2.1": hinh_2_1, "3.1": hinh_3_1, "3.2": hinh_3_2, "4.1": hinh_4_1, "4.2": hinh_4_2, "4.3": hinh_4_3, "4.4": hinh_4_4,
         "4.5": hinh_4_5, "4.6": hinh_4_6, "4.7": hinh_4_7, "4.8": hinh_4_8, "4.9": hinh_4_9, "4.10": hinh_4_10,
-        "4.11": hinh_4_11, "4.12": hinh_4_12, "4.13": hinh_4_13}
-CAN_OOS = {"4.4", "4.5", "4.7", "4.8"}
+        "PL4.1": hinh_pl4_1, "PL4.2": hinh_pl4_2, "PL4.3": hinh_pl4_3}
+CAN_OOS = {"4.4", "4.5", "4.6", "4.7"}
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--chi", nargs="*", default=None, help="chỉ vẽ các hình này, ví dụ 4.5 4.12")
+    ap.add_argument("--chi", nargs="*", default=None, help="chỉ vẽ các hình này, ví dụ 4.5 4.9 PL4.2")
     a = ap.parse_args(argv)
     plt = _plt()
     chon = a.chi or list(HINH)
