@@ -30,8 +30,8 @@ RA = GOC / "hinh" / "khoa_luan"
 # Màu cố định cho mọi hình (cùng một mô hình luôn một màu)
 MAU = {"A_logistic": "#257de0", "jump": "#f47230", "gauss_hmm": "#00b894", "t_hmm": "#8e6bd8",
        "lt_online": "#9c9c9c", "buy_hold": "#191919", "ma": "#f2a600", "vol": "#ee7fac", "ma200": "#8c5a2b"}
-TEN = {"A_logistic": "Tầng 2 (A, logistic)", "jump": "Jump Model online", "gauss_hmm": "Gaussian HMM",
-       "t_hmm": "Student-t HMM", "lt_online": "LT online", "buy_hold": "Buy-and-hold", "ma": "MA 10",
+TEN = {"A_logistic": "Tầng 2 (A, logistic)", "jump": "Jump Model trực tuyến", "gauss_hmm": "Gaussian HMM",
+       "t_hmm": "Student-t HMM", "lt_online": "LT trực tuyến", "buy_hold": "Buy-and-hold", "ma": "MA 10",
        "vol": "Volatility", "ma200": "MA200"}
 TOT, XAU, NEN, CHU, XAM = "#2e9e5b", "#e0524d", "#f3f3f3", "#191919", "#666666"
 DGP = {"ms_gauss": "MS Gaussian", "carry": "MS-AR(1)", "msgarch": "MS-GARCH"}
@@ -437,7 +437,7 @@ def hinh_4_5(plt, ctx):
                    (idx[s0 + 3], close.reindex(idx).iloc[s0 + 3] * 1.02), xytext=(idx[s0 - 560], 1480), fontsize=8.6,
                    color=CHU, arrowprops=dict(arrowstyle="-", color=XAM, lw=0.8))
     return luu(fig, "4.5", "vnindex_tin_hieu", "VN-Index OOS 2016–2025, đợt Bear theo nhãn LT (nền xám) và tín hiệu "
-                                               "Bear online (màu nhạt: báo Bear ngoài đợt Bear theo LT)",
+                                               "Bear trực tuyến (màu nhạt: báo Bear ngoài đợt Bear theo LT)",
                "Tác giả tính toán.")
 
 
@@ -503,7 +503,7 @@ def hinh_4_7(plt, ctx):
     ax.axvline(0, color="#cccccc", lw=1, zorder=0)
     ax.legend(ncol=2, fontsize=8.5, loc="lower center", bbox_to_anchor=(0.45, -0.42))
     return luu(fig, "4.7", "do_tre_tung_dot", "Độ trễ phát hiện từng đợt Bear OOS (nền đỏ nhạt: đợt 2022; vạch xám nối tầng 2 "
-                                              "A với Jump Model online)", "Tác giả tính toán từ e1_bang5_dot.csv.")
+                                              "A với Jump Model trực tuyến)", "Tác giả tính toán từ e1_bang5_dot.csv.")
 
 
 def hinh_4_8(plt, ctx):
@@ -523,13 +523,13 @@ def hinh_4_8(plt, ctx):
         bl = d[d["so_bo_lo"] > 0]
         ax.scatter(bl["fa_nam"], bl["do_tre_trung_vi"], s=40, facecolor="white", edgecolor=MAU[k], zorder=4)
     d = DD[DD["mo_hinh"] == "jump"].sort_values("tham_so")
-    ax.plot(d["fa_nam"], d["do_tre_trung_vi"], color=MAU["jump"], lw=1.7, marker="s", ms=4.5, label="Jump Model online, λ = 5/3 – 500")
+    ax.plot(d["fa_nam"], d["do_tre_trung_vi"], color=MAU["jump"], lw=1.7, marker="s", ms=4.5, label="Jump Model trực tuyến, λ = 5/3 – 500")
     for _, r in d.iterrows():
         if np.isfinite(r["do_tre_trung_vi"]) and r["so_bo_lo"] > 0:
             ax.scatter(r["fa_nam"], r["do_tre_trung_vi"], s=46, marker="s", facecolor="white", edgecolor=MAU["jump"], zorder=4)
             ax.annotate(f"λ = {r['tham_so']:.0f}: bỏ lỡ {int(r['so_bo_lo'])} đợt", (r["fa_nam"], r["do_tre_trung_vi"]),
                         xytext=(7, -3), textcoords="offset points", fontsize=7.8, color=XAM)
-    for k, t_ in (("ma", "MA 10"), ("vol", "Volatility"), ("lt_online", "LT online")):
+    for k, t_ in (("ma", "MA 10"), ("vol", "Volatility"), ("lt_online", "LT trực tuyến")):
         ax.scatter(b.loc[k, "false_alarm_nam"], b.loc[k, "do_tre_trung_vi"], s=32, color="#9c9c9c", zorder=4)
         ax.annotate(t_, (b.loc[k, "false_alarm_nam"], b.loc[k, "do_tre_trung_vi"]),
                     xytext=(-4, 9) if k == "lt_online" else (6, 4),
@@ -545,14 +545,14 @@ def hinh_4_8(plt, ctx):
     truc_vn(ax, "x")
     ax.legend(fontsize=8.5, loc="upper right")
     return luu(fig, "4.8", "danh_doi_oos", "Đánh đổi độ trễ – báo động giả trên OOS 2016–2025 (điểm rỗng: có đợt bị bỏ lỡ; "
-                                           "nền xanh: tốt hơn Jump Model online ở cả hai trục)",
+                                           "nền xanh: tốt hơn Jump Model trực tuyến ở cả hai trục)",
                "Tác giả tính toán từ e3_danh_doi.csv và e1_bang4.csv.")
 
 
 def hinh_4_9(plt, ctx):
     E = pd.read_csv(PROC / "e3_do_nhay.csv")
     fig, axs = plt.subplots(1, 2, figsize=(11, 5.4), gridspec_kw={"width_ratios": [18, 11], "wspace": 0.75})
-    for ax, (cq, ten) in zip(axs, (("RQ2.1", "RQ2.1: A so với Jump Model online"), ("RQ2.2", "RQ2.2: B so với A'"))):
+    for ax, (cq, ten) in zip(axs, (("RQ2.1", "RQ2.1: A so với Jump Model trực tuyến"), ("RQ2.2", "RQ2.2: B so với A'"))):
         d = E[E["cau_hoi"] == cq].reset_index(drop=True)
         y = np.arange(len(d))
         ax.axvspan(0, 0.05, color="#e4f4ea", lw=0, zorder=0)
@@ -600,7 +600,7 @@ def hinh_4_10(plt, ctx):
                va="top", color=XAU)
     ax[1].set_ylabel("Ngưỡng θ\n(xác suất đã làm mượt)")
     ax[1].set_ylim(0, 1.1)
-    ax[2].step(d["tau"], d["fa_V_jump"], where="post", color=MAU["jump"], lw=1.8, label="Jump Model online trên V (giới hạn)")
+    ax[2].step(d["tau"], d["fa_V_jump"], where="post", color=MAU["jump"], lw=1.8, label="Jump Model trực tuyến trên V (giới hạn)")
     ax[2].step(d["tau"], d["fa_V"], where="post", color=MAU["A_logistic"], lw=1.4, ls="--", label="A logistic trên V tại θ")
     ax[2].set_ylabel("Báo động giả/năm\ntrên V")
     ax[2].legend(fontsize=8.4, loc="upper left")

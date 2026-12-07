@@ -21,16 +21,16 @@ Nguồn: Tác giả tính toán.
 **Hình 4.4. RQ1 trên OOS 2016–2025: báo động giả, nhấp nháy và BAC của ba mô hình tầng 1**
 Nguồn: Tác giả tính toán từ e1_bang4.csv.
 
-**Hình 4.5. VN-Index OOS 2016–2025, đợt Bear theo nhãn LT (nền xám) và tín hiệu Bear online (màu nhạt: báo Bear ngoài đợt Bear theo LT)**
+**Hình 4.5. VN-Index OOS 2016–2025, đợt Bear theo nhãn LT (nền xám) và tín hiệu Bear trực tuyến (màu nhạt: báo Bear ngoài đợt Bear theo LT)**
 Nguồn: Tác giả tính toán.
 
 **Hình 4.6. Đánh đổi bỏ lỡ – báo động giả trên mô phỏng (bộ kiểm định, 200 chuỗi mỗi DGP; sao: Gaussian HMM ngưỡng 0,5; nền xanh: vùng tốt hơn sao ở cả hai trục)**
 Nguồn: Tác giả tính toán từ s7_danh_doi.csv và s6_h1.csv.
 
-**Hình 4.7. Độ trễ phát hiện từng đợt Bear OOS (nền đỏ nhạt: đợt 2022; vạch xám nối tầng 2 A với Jump Model online)**
+**Hình 4.7. Độ trễ phát hiện từng đợt Bear OOS (nền đỏ nhạt: đợt 2022; vạch xám nối tầng 2 A với Jump Model trực tuyến)**
 Nguồn: Tác giả tính toán từ e1_bang5_dot.csv.
 
-**Hình 4.8. Đánh đổi độ trễ – báo động giả trên OOS 2016–2025 (điểm rỗng: có đợt bị bỏ lỡ; nền xanh: tốt hơn Jump Model online ở cả hai trục)**
+**Hình 4.8. Đánh đổi độ trễ – báo động giả trên OOS 2016–2025 (điểm rỗng: có đợt bị bỏ lỡ; nền xanh: tốt hơn Jump Model trực tuyến ở cả hai trục)**
 Nguồn: Tác giả tính toán từ e3_danh_doi.csv và e1_bang4.csv.
 
 **Hình 4.9. Độ nhạy của RQ2 theo 29 biến thể: p của sign test và điều kiện báo động giả (nền xanh: vùng p ≤ 0,05; cột phải: số đợt nhanh hơn/tổng số đợt)**
