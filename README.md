@@ -1,4 +1,4 @@
-# Nhận diện trạng thái thị trường online trên TTCK Việt Nam
+# Hoàn thiện nhận diện trạng thái thị trường trực tuyến trên thị trường chứng khoán Việt Nam: So sánh mô hình Markov-switching phi Gaussian, Statistical Jump Model và Machine Learning
 
 Mã nguồn khóa luận: nhận diện online trạng thái Bull/Bear của VN-Index bằng Gaussian HMM, Student-t HMM,
 Statistical Jump Model và detector ML học nhãn Jump Model với feature giá và biến vĩ mô.

@@ -99,6 +99,88 @@ def du_lieu_oos():
     return R, lab_full, close
 
 
+# ------------------------------------------------------------------------------------------------------ Chương 2
+def hinh_2_1(plt, ctx):
+    """Hình 2.1 – Mô hình nghiên cứu theo khung câu hỏi nghiên cứu (Chương 2, mục 2.8). Chỉ vẽ sơ đồ, không đọc dữ liệu."""
+    from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
+    fig, ax = plt.subplots(figsize=(11, 7.4))
+    ax.set_xlim(0, 11)
+    ax.set_ylim(0, 7.45)
+    ax.axis("off")
+
+    dai = [(5.0, 2.25, "#eef4fc", "Tầng 1 – nhận diện trực tuyến không giám sát", "#1f5fae"),
+           (2.6, 2.25, "#fdf1ea", "Tầng 2 – học có giám sát trên nhãn Jump Model", "#b4531c"),
+           (0.35, 2.1, "#eef7f0", "Giá trị kinh tế", "#2e7d4f")]
+    for y, h, fc, chu, mau in dai:
+        ax.add_patch(FancyBboxPatch((0.05, y), 10.9, h, boxstyle="round,pad=0,rounding_size=0.08", fc=fc, ec="none"))
+        ax.text(0.18, y + h - 0.12, chu, fontsize=8.8, color=mau, weight="bold", va="top")
+
+    def hop(x, y, w, h, tieu_de, dong, mau, nen="white"):
+        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.02,rounding_size=0.06", fc=nen, ec=mau, lw=1.5))
+        ax.text(x + w / 2, y + h - 0.15, tieu_de, ha="center", va="top", fontsize=8.8, weight="bold", color=CHU)
+        ax.text(x + w / 2, y + h - 0.47, dong, ha="center", va="top", fontsize=7.5, color=XAM, linespacing=1.3)
+        return (x, y, w, h)
+
+    def rq(x, y, w, h, ma, cau, chi_so):
+        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.02,rounding_size=0.06", fc="#fff8e1",
+                                    ec="#f2a600", lw=1.5))
+        ax.text(x + 0.12, y + h - 0.12, ma, ha="left", va="top", fontsize=8.8, weight="bold", color=CHU)
+        ax.text(x + 0.12, y + h - 0.40, cau, ha="left", va="top", fontsize=7.5, color=CHU, linespacing=1.25)
+        ax.text(x + 0.12, y + 0.09, chi_so, ha="left", va="bottom", fontsize=7.0, color=XAM, style="italic")
+        return (x, y, w, h)
+
+    def mui(a, b, chu=None, cong=0.0, dx=0.0, dy=0.0, mau=XAM, ls="-"):
+        ax.add_patch(FancyArrowPatch(a, b, arrowstyle="-|>", mutation_scale=11, lw=1.2, color=mau, ls=ls,
+                                     connectionstyle=f"arc3,rad={cong}"))
+        if chu:
+            ax.text((a[0] + b[0]) / 2 + dx, (a[1] + b[1]) / 2 + dy, chu, fontsize=7.2, color=mau, ha="center",
+                    va="center", bbox=dict(fc="white", ec="none", pad=0.8))
+
+    # ---- tầng 1
+    hop(0.25, 5.2, 1.75, 1.1, "Gaussian HMM", "mốc chuẩn của RQ1\nxác suất lọc (2.6)", "#00b894")
+    t = hop(2.2, 5.2, 1.75, 1.1, "Student-t HMM", "phân phối đuôi dày\nxác suất lọc (2.6)", "#8e6bd8")
+    j = hop(4.15, 5.2, 1.9, 1.1, "Jump Model online", "phạt bước nhảy λ\ntrạng thái cuối (2.10)", "#f47230")
+    r11 = rq(6.45, 6.15, 4.35, 0.95, "RQ1.1", "Student-t HMM so với Gaussian HMM",
+             "báo động giả, nhấp nháy, độ trễ (mô tả)")
+    r12 = rq(6.45, 5.12, 4.35, 0.95, "RQ1.2", "Jump Model online so với Gaussian HMM",
+             "báo động giả, nhấp nháy, độ trễ (mô tả)")
+    mui((t[0] + t[2] / 2, t[1] + t[3]), (r11[0], r11[1] + 0.45), cong=-0.22, mau="#8e6bd8")
+    mui((j[0] + j[2], j[1] + 0.55), (r12[0], r12[1] + 0.47), mau="#f47230")
+
+    # ---- tầng 2
+    nhan = hop(0.25, 2.85, 1.75, 1.1, "Nhãn Jump Model", "cùng λ với tầng 1\ntrên cửa sổ huấn luyện", "#f47230",
+               nen="#fff4ec")
+    a = hop(2.2, 2.85, 1.75, 1.1, "Logistic L1 – bản A", "feature giá + vĩ mô\n(2.11)–(2.12)", "#257de0")
+    b = hop(4.3, 2.85, 1.75, 1.1, "Logistic L1 – bản B", "bản A′ + breadth\nF1–F7 (từ 2009)", "#257de0")
+    r21 = rq(6.45, 3.75, 4.35, 0.95, "RQ2.1", "Bản A có phát hiện Bear sớm hơn Jump Model online?",
+             "sign test độ trễ + điều kiện báo động giả")
+    r22 = rq(6.45, 2.72, 4.35, 0.95, "RQ2.2", "Bản B (có breadth) có sớm hơn bản A′ không?",
+             "sign test độ trễ + điều kiện báo động giả")
+    mui((nhan[0] + nhan[2], nhan[1] + 0.55), (a[0], a[1] + 0.55), mau="#f47230")
+    mui((a[0] + a[2], a[1] + 0.55), (b[0], b[1] + 0.55))
+    mui((a[0] + a[2] / 2, a[1] + a[3]), (r21[0], r21[1] + 0.55), cong=-0.16, mau="#257de0")
+    mui((j[0] + j[2] - 0.35, j[1]), (r21[0] + 0.35, r21[1] + r21[3]), "mốc so sánh", dx=0.05, dy=0.02,
+        mau="#f47230", ls="--")
+    mui((b[0] + b[2], b[1] + 0.4), (r22[0], r22[1] + 0.4), mau="#257de0")
+
+    # ---- giá trị kinh tế
+    cl = hop(0.25, 0.6, 3.0, 1.15, "Chiến lược chỉ số – tiền mặt", "Bull: nắm VN-Index; Bear: tiền mặt (rf)\n"
+                                                                   "giao dịch tại t+1, có phí", "#2e9e5b")
+    dc = hop(3.45, 0.6, 2.6, 1.15, "Chiến lược đối chứng", "buy-and-hold\nquy tắc MA, quy tắc biến động", "#191919")
+    r3 = rq(6.45, 0.55, 4.35, 1.4, "RQ3.1 – RQ3.2", "Tín hiệu bản A có tạo giá trị sau phí so với\n"
+                                                    "buy-and-hold (RQ3.1), MA và biến động (RQ3.2)?",
+            "ΔSharpe (2.13), Ledoit–Wolf, Holm; MDD (2.14), DSR: mô tả")
+    mui((a[0] + 0.7, a[1]), (cl[0] + 2.2, cl[1] + cl[3]), "tín hiệu A", dx=0.42, mau="#257de0")
+    mui((cl[0] + cl[2], cl[1] + 0.55), (dc[0], dc[1] + 0.55))
+    mui((dc[0] + dc[2], dc[1] + 0.55), (r3[0], r3[1] + 0.6), mau="#2e9e5b")
+
+    ax.text(5.5, 0.15, "Nhãn tham chiếu Lunde–Timmermann (mục 2.1.3) chỉ dùng để chấm RQ1 và RQ2; "
+                       "mọi tín hiệu chỉ dùng dữ liệu đến phiên t.", ha="center", va="center", fontsize=7.6,
+            color=XAM, style="italic")
+    return luu(fig, "2.1", "mo_hinh_nghien_cuu", "Mô hình nghiên cứu theo khung câu hỏi nghiên cứu",
+               "Tác giả xây dựng.")
+
+
 # ------------------------------------------------------------------------------------------------------ Chương 3
 def hinh_3_1(plt, ctx):
     from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
@@ -626,7 +708,7 @@ def hinh_4_13(plt, ctx):
                                             "(mọi khoảng đều chứa 0)", "Tác giả tính toán từ b2_h3.csv.")
 
 
-HINH = {"3.1": hinh_3_1, "3.2": hinh_3_2, "4.1": hinh_4_1, "4.2": hinh_4_2, "4.3": hinh_4_3, "4.4": hinh_4_4,
+HINH = {"2.1": hinh_2_1, "3.1": hinh_3_1, "3.2": hinh_3_2, "4.1": hinh_4_1, "4.2": hinh_4_2, "4.3": hinh_4_3, "4.4": hinh_4_4,
         "4.5": hinh_4_5, "4.6": hinh_4_6, "4.7": hinh_4_7, "4.8": hinh_4_8, "4.9": hinh_4_9, "4.10": hinh_4_10,
         "4.11": hinh_4_11, "4.12": hinh_4_12, "4.13": hinh_4_13}
 CAN_OOS = {"4.4", "4.5", "4.7", "4.8"}
