@@ -1,5 +1,8 @@
 # Chú thích hình (tên đặt dưới hình trong Word)
 
+**Hình 2.1. Mô hình nghiên cứu theo khung câu hỏi nghiên cứu**
+Nguồn: Tác giả xây dựng.
+
 **Hình 3.1. Quy trình nghiên cứu**
 Nguồn: Tác giả xây dựng.
 
