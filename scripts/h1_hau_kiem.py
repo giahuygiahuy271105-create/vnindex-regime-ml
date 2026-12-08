@@ -13,6 +13,10 @@ lời của RQ nào, và không cộng vào số thử nghiệm M của DSR (kh�
   H1e. Jump Model trực tuyến với λ = 0 (bỏ mức phạt) trên OOS.
   H1f. Biến động ngày kế tiếp sau khi cổ phiếu HOSE đóng cửa ở giá sàn (giá trần), so với cổ phiếu giảm (tăng) gần biên
        nhưng không chạm, theo thiết kế của Kim & Rhee (1997, tr. 890–892); bỏ các ngày chạm biên liên tiếp.
+  H1g. Nối với detector, theo từng đợt Bear OOS: ngày "nằm sàn hàng loạt" (F1 >= phân vị 95% của F1 trên OOS) đặt cạnh
+       ngày A′ (logistic), B (logistic) và Jump Model trực tuyến phát hiện.
+  H1h. Nối với chỉ số trên toàn OOS (OOS chỉ có biên độ ±7%): hồi quy r(t+1) và r(t+1)² của VN-Index theo F1(t) (và F4(t)),
+       kiểm soát r(t) hoặc r(t)²; sai số chuẩn HAC Newey–West, độ trễ floor(4 (T/100)^(2/9)).
 Chạy: python scripts/h1_hau_kiem.py
 Đầu ra: data/processed/h1_*.csv, data/processed/h1_kiem_dinh.txt
 """
@@ -218,6 +222,66 @@ def h1f(M=999, seed=SEED_B):
     return pd.DataFrame(rows)
 
 
+# ------------------------------------------------------------------------------------------------ H1g, H1h
+def ols_hac(y, X):
+    """OLS và sai số chuẩn HAC Newey–West (Bartlett), độ trễ floor(4 (T/100)^(2/9))."""
+    T = len(y)
+    b = np.linalg.lstsq(X, y, rcond=None)[0]
+    u = y - X @ b
+    L = int(4 * (T / 100.0) ** (2.0 / 9.0))
+    Xu = X * u[:, None]
+    S = Xu.T @ Xu
+    for l in range(1, L + 1):
+        w = 1.0 - l / (L + 1.0)
+        G = Xu[l:].T @ Xu[:-l]
+        S += w * (G + G.T)
+    XtXi = np.linalg.inv(X.T @ X)
+    V = XtXi @ S @ XtXi
+    return b, np.sqrt(np.diag(V)), L
+
+
+def h1g_h1h(S, lab_full, idx, r):
+    Bd = pd.read_csv(PROC / "d4_breadth.csv", parse_dates=["date"]).set_index("date").reindex(idx)
+    M_ = pd.read_csv(PROC / "m1_tin_hieu.csv", parse_dates=["date"]).set_index("date").reindex(idx)
+    q95 = float(Bd["F1"].quantile(0.95))
+    hl = (Bd["F1"] >= q95).to_numpy()
+    sig = {"A'": M_["A'_logistic"].to_numpy(int), "B": M_["B_logistic"].to_numpy(int), "Jump": S["jump"].to_numpy(int)}
+    rows = []
+    for d in e.dot_bear_oos(lab_full, idx):
+        if d["vat_moc"]:
+            continue
+        s, ket = d["bat_dau"], d["ket_thuc"]
+        det = {k: (lambda t: None if t is None else s + t)(e.tre_mot_dot(v, s, ket)[0]) for k, v in sig.items()}
+        hit = np.flatnonzero(hl[s:ket + 1])
+        dau = s + int(hit[0]) if len(hit) else None
+        rows.append({"dot": str(idx[s].date()), "nguong_F1_q95": q95,
+                     "ngay_nam_san_hang_loat_dau": str(idx[dau].date()) if dau is not None else "",
+                     "phien_tu_dau_dot_den_nam_san": (dau - s) if dau is not None else None,
+                     **{f"tre_{k}": (v - s) if v is not None else None for k, v in det.items()},
+                     **{f"{k}_trong_3_phien_sau_nam_san": bool(v is not None and hl[max(s, v - 3):v + 1].any())
+                        for k, v in det.items()},
+                     "F1_ngay_A'_phat_hien": float(Bd["F1"].iloc[det["A'"]]) if det["A'"] is not None else None,
+                     "F1_max_dau_dot_den_A'": float(Bd["F1"].iloc[s:det["A'"] + 1].max()) if det["A'"] is not None else None})
+    G = pd.DataFrame(rows)
+    rr = r.reindex(idx).to_numpy(float)
+    H = []
+    for bien in ("F1", "F4"):
+        f = Bd[bien].to_numpy(float)
+        ok = ~np.isnan(f[:-1])
+        for ten, y, ctrl in (("r(t+1)", rr[1:], rr[:-1]), ("r(t+1)^2", rr[1:] ** 2, rr[:-1] ** 2)):
+            X = np.column_stack([np.ones(ok.sum()), f[:-1][ok], ctrl[ok]])
+            b, se, L = ols_hac(y[ok], X)
+            H.append({"bien": bien, "phu_thuoc": ten, "kiem_soat": "r(t)" if ten == "r(t+1)" else "r(t)^2", "T": int(ok.sum()),
+                      "he_so": b[1], "se_hac": se[1], "t_hac": b[1] / se[1], "he_so_kiem_soat": b[2],
+                      "t_kiem_soat": b[2] / se[2], "tre_hac": L})
+        cao = f[:-1] >= np.nanquantile(f, 0.95)
+        H.append({"bien": bien, "phu_thuoc": "mô tả: TB r(t+1) | r(t+1)^2 khi biến >= q95 so với còn lại",
+                  "he_so": float(rr[1:][cao].mean()), "se_hac": float(rr[1:][~cao].mean()),
+                  "t_hac": float((rr[1:][cao] ** 2).mean()), "he_so_kiem_soat": float((rr[1:][~cao] ** 2).mean()),
+                  "T": int(cao.sum())})
+    return G, pd.DataFrame(H)
+
+
 # ------------------------------------------------------------------------------------------------ chạy
 def main():
     t0 = time.time()
@@ -319,6 +383,25 @@ def main():
             L.append(f"  [{x['bien_do']}] {x['nhom']:<10} n {x['n']:>6} | v0 {x['v0_tb']:.2f} | v1 TB {x['v1_tb']:.2f}, "
                      f"trung vị {x['v1_trung_vi']:.2f} | không khớp ngày sau {x['ty_le_khong_khop_sau']:.3f} | "
                      f"v1 TB chỉ ngày khớp {x['v1_tb_chi_ngay_khop']:.2f}")
+    G, Hh = h1g_h1h(S, lab_full, idx, r)
+    G.to_csv(PROC / "h1_nam_san_va_phat_hien.csv", index=False)
+    Hh.to_csv(PROC / "h1_nam_san_va_chi_so.csv", index=False)
+    L += ["", f"H1g. Ngày nằm sàn hàng loạt (F1 >= q95 của OOS = {G['nguong_F1_q95'].iloc[0]:.4f}) và ngày phát hiện, theo đợt"]
+    for _, x in G.iterrows():
+        L.append(f"  đợt {x['dot']}: nằm sàn hàng loạt đầu tiên {x['ngay_nam_san_hang_loat_dau'] or '—'} "
+                 f"(phiên {x['phien_tu_dau_dot_den_nam_san']}) | trễ A′ {x['tre_A' + chr(39)]}, B {x['tre_B']}, Jump {x['tre_Jump']} | "
+                 f"trong 3 phiên sau nằm sàn: A′ {x['A' + chr(39) + '_trong_3_phien_sau_nam_san']}, "
+                 f"B {x['B_trong_3_phien_sau_nam_san']}, Jump {x['Jump_trong_3_phien_sau_nam_san']} | "
+                 f"F1 ngày A′ phát hiện {x['F1_ngay_A' + chr(39) + '_phat_hien']:.3f}, F1 max đến A′ {x['F1_max_dau_dot_den_A' + chr(39)]:.3f}")
+    L += ["", "H1h. VN-Index OOS: hồi quy theo F(t), HAC Newey–West"]
+    for _, x in Hh.iterrows():
+        if str(x["phu_thuoc"]).startswith("mô tả"):
+            L.append(f"  [{x['bien']}] {x['phu_thuoc']}: TB r(t+1) {x['he_so']:+.3f} vs {x['se_hac']:+.3f} | TB r(t+1)^2 "
+                     f"{x['t_hac']:.2f} vs {x['he_so_kiem_soat']:.2f} | số ngày cao {x['T']}")
+        else:
+            L.append(f"  [{x['bien']}] {x['phu_thuoc']} ~ {x['bien']}(t) + {x['kiem_soat']}: hệ số {x['he_so']:+.3f} "
+                     f"(SE {x['se_hac']:.3f}, t {x['t_hac']:+.2f}) | kiểm soát {x['he_so_kiem_soat']:+.3f} "
+                     f"(t {x['t_kiem_soat']:+.2f}) | T {x['T']}, trễ HAC {x['tre_hac']}")
     L.append(f"\nThời gian chạy {time.time() - t0:.0f} giây")
     (PROC / "h1_kiem_dinh.txt").write_text("\n".join(L) + "\n", encoding="utf-8")
     print("\n".join(L))
