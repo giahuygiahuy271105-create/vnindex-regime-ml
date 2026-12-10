@@ -9,6 +9,12 @@ Nguồn: Tác giả xây dựng.
 **Hình 3.2. Lịch walk-forward của tầng 2 (phiên bản A, một số mốc refit trong 119 mốc)**
 Nguồn: Tác giả tính toán từ m1_moc.csv.
 
+**Hình 3.3. Kiến trúc khung nhận diện hai tầng**
+Nguồn: Tác giả xây dựng.
+
+**Hình 3.4. Dòng thời gian thông tin, tín hiệu và giao dịch**
+Nguồn: Tác giả xây dựng.
+
 **Hình 4.1. VN-Index 2005–2025, cách chia mẫu và biên độ giá trên HOSE**
 Nguồn: Tác giả tính toán từ d1_vnindex.csv và d5_bien_do_theo_thang.csv.
 
@@ -47,3 +53,6 @@ Nguồn: Tác giả tính toán từ m1_moc.csv.
 
 **Hình PL4.3. Biến vĩ mô được giữ tại từng mốc refit (phiên bản A, |t_HAC| ≥ 1,96; xanh: giữ)**
 Nguồn: Tác giả tính toán từ m1_moc.csv và e4_vi_mo.csv.
+
+**Hình PLA.1. HMM và Jump Model biểu diễn dưới dạng đồ thị theo thời gian**
+Nguồn: Tác giả xây dựng.

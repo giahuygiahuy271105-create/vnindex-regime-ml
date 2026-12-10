@@ -1,4 +1,5 @@
-"""Hình cho khóa luận (đánh số theo chương; hình phụ lục Chương 4 đánh số PL4.x), có tô nổi bật insight (yêu cầu 04/12/2026).
+"""Hình cho khóa luận (đánh số theo chương; hình phụ lục Chương 4 đánh số PL4.x, Phụ lục A đánh số PLA.x), có tô nổi bật
+insight (yêu cầu 04/12/2026). Ba sơ đồ phương pháp 3.3, 3.4 và PLA.1 bổ sung 10/12/2026.
 
 Chỉ đọc kết quả đã lưu trong data/processed (và tín hiệu OOS đã kiểm SHA-256 qua e1_e2_cham_oos.run); không ước lượng,
 không chọn tham số, không ghi nhật ký chạy. Hình 4.3 fit lại Jump Model trên 2006–2015 bằng đúng hàm và seed của
@@ -6,7 +7,7 @@ m1_tang2 (như hinh_chan_doan.py). Tên hình đặt dưới hình trong Word, n
 từng hình ghi ở hinh/khoa_luan/chu_thich.md. Số thập phân dùng dấu phẩy.
 
 Chạy: python scripts/hinh_khoa_luan.py            (mọi hình)
-      python scripts/hinh_khoa_luan.py --chi 4.9  (một hình; hình phụ lục: --chi PL4.1)
+      python scripts/hinh_khoa_luan.py --chi 4.9  (một hình; hình phụ lục: --chi PL4.1 hoặc PLA.1)
 """
 from __future__ import annotations
 
@@ -710,10 +711,215 @@ def hinh_4_10(plt, ctx):
     return luu(fig, "4.10", "delta_sharpe", "Chênh lệch Sharpe sau phí của tầng 2 (A) so với các mốc, kèm khoảng tin cậy 95% "
                                             "(mọi khoảng đều chứa 0)", "Tác giả tính toán từ b2_h3.csv.")
 
+# ------------------------------------------------------------------------------------------------------ sơ đồ phương pháp
+# Ba sơ đồ dưới đây không đọc dữ liệu: chúng vẽ lại thiết kế ở Chương 2–3 (bổ sung 10/12/2026 theo yêu cầu trực quan hóa
+# mô hình học máy của GVHD). Mọi giá trị ghi trên hình (λ = 5/3, |t_HAC| ≥ 1,96, 21 phiên, 119 mốc) lấy từ văn bản khóa luận.
+DAI = {"t1": ("#eef4fc", "#1f5fae"), "t2": ("#fdf1ea", "#b4531c"), "kt": ("#eef7f0", "#2e7d4f"), "vao": ("#f3f3f3", "#444444")}
 
-HINH = {"2.1": hinh_2_1, "3.1": hinh_3_1, "3.2": hinh_3_2, "4.1": hinh_4_1, "4.2": hinh_4_2, "4.3": hinh_4_3, "4.4": hinh_4_4,
+
+def _so_do(ax):
+    """Các hàm vẽ dùng chung cho sơ đồ: dải nền, hộp, mũi tên."""
+    from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
+
+    def nen(x, y, w, h, loai, chu, phai=False):
+        fc, mau = DAI[loai]
+        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=0.08", fc=fc, ec="none"))
+        if chu:
+            ax.text(x + w - 0.13 if phai else x + 0.13, y + h - 0.07, chu, fontsize=8.8, color=mau, weight="bold",
+                    va="top", ha="right" if phai else "left")
+
+    def hop(x, y, w, h, td, dong, mau, fs=8.8, fs2=7.2):
+        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.02,rounding_size=0.06", fc="white", ec=mau,
+                                    lw=1.5))
+        ax.text(x + w / 2, y + h - 0.11, td, ha="center", va="top", fontsize=fs, weight="bold", color=CHU)
+        if dong:
+            ax.text(x + w / 2, y + h - 0.38, dong, ha="center", va="top", fontsize=fs2, color=XAM, linespacing=1.35)
+        return (x, y, w, h)
+
+    def mui(a, b, mau=XAM, ls="-", cong=0.0):
+        ax.add_patch(FancyArrowPatch(a, b, arrowstyle="-|>", mutation_scale=11, lw=1.2, color=mau, ls=ls,
+                                     connectionstyle=f"arc3,rad={cong}", shrinkA=0, shrinkB=0))
+
+    return nen, hop, mui
+
+
+def hinh_3_3(plt, ctx):
+    fig, ax = plt.subplots(figsize=(11, 6.0))
+    ax.set_xlim(0, 11)
+    ax.set_ylim(0, 6.0)
+    ax.axis("off")
+    nen, hop, mui = _so_do(ax)
+    R = lambda b: (b[0] + b[2], b[1] + b[3] / 2)  # noqa: E731
+    L = lambda b: (b[0], b[1] + b[3] / 2)  # noqa: E731
+    T = lambda b: (b[0] + b[2] / 2, b[1] + b[3])  # noqa: E731
+    B = lambda b: (b[0] + b[2] / 2, b[1])  # noqa: E731
+    nen(0.05, 1.15, 2.40, 4.80, "vao", "Đầu vào tại cuối phiên t")
+    nen(2.55, 3.70, 8.40, 2.25, "t1", "Tầng 1 – nhận diện trực tuyến không giám sát")
+    nen(2.55, 1.15, 8.40, 2.45, "t2", "Tầng 2 – học có giám sát (walk-forward)", phai=True)
+    nen(0.05, 0.05, 10.9, 1.00, "kt", "Chiến lược")
+    G = "#444444"
+    r = hop(0.25, 4.35, 2.0, 0.90, "Lợi suất vượt r(t)", "VN-Index trừ lãi suất\nphi rủi ro", G)
+    vm = hop(0.25, 2.50, 2.0, 0.90, "7 biến vĩ mô", "Mỹ, Hang Seng, USD/VND,\nVN 1 năm; trễ một phiên", G, fs2=7.0)
+    br = hop(0.25, 1.28, 2.0, 0.90, "Độ rộng F1–F7", "panel HOSE\nchỉ phiên bản B", G)
+    hm = hop(2.75, 4.92, 4.65, 0.70, "Gaussian HMM · Student-t HMM", r"xác suất lọc $\hat{\xi}_{t|t}$ theo (2.5)–(2.6)",
+             MAU["t_hmm"])
+    hs = hop(7.80, 4.92, 2.95, 0.70, "Tín hiệu HMM", r"Bear khi $\hat{\xi}_{t|t}$(Bear) > 0,5", MAU["t_hmm"])
+    ft = hop(2.75, 3.85, 1.95, 0.85, "Feature giá", "DD (halflife 10)\nSortino (halflife 20, 60)", MAU["gauss_hmm"],
+             fs2=7.0)
+    jm = hop(5.20, 3.85, 2.20, 0.85, "Jump Model trực tuyến", "Θ cố định giữa hai mốc\n(2.10), λ = 5/3", MAU["jump"],
+             fs2=7.0)
+    st = hop(7.80, 3.85, 2.95, 0.85, r"Tín hiệu Jump Model $\hat{s}(t)$", "mốc so sánh của RQ1 và RQ2.1", MAU["jump"])
+    mui((r[0] + r[2], r[1] + 0.62), L(hm), cong=-0.15)
+    mui((r[0] + r[2], r[1] + 0.25), L(ft), cong=0.15)
+    mui(R(hm), L(hs))
+    mui(R(ft), L(jm))
+    mui(R(jm), L(st))
+    xanh = MAU["A_logistic"]
+    lo = hop(2.75, 2.50, 1.45, 0.82, "Lọc vĩ mô", "|t_HAC| ≥ 1,96", xanh)
+    nh = hop(5.20, 2.50, 2.20, 0.82, "Nhãn mục tiêu y(t)", "Jump Model trên dữ liệu\nhuấn luyện của mốc", MAU["jump"],
+             fs2=7.0)
+    vv = hop(7.80, 2.50, 2.95, 0.82, "Chọn trên đoạn V", "h: BAC cao nhất; θ: BAC cao nhất,\nbáo động giả ≤ Jump Model",
+             "#9c9c9c", fs2=7.0)
+    f2 = hop(2.75, 1.28, 1.95, 0.90, "Ghép feature", "giá, vĩ mô đã lọc,\nbreadth; z-score", xanh, fs2=7.0)
+    lg = hop(5.20, 1.28, 2.20, 0.90, "Hồi quy logistic L1", "p(t) theo (2.11)–(2.12)\nC chọn bằng CV, 1-SE", xanh, fs2=7.0)
+    lm = hop(7.80, 1.28, 1.35, 0.90, "Làm mượt", r"EWM, $\tilde{p}(t)$", xanh)
+    ng = hop(9.40, 1.28, 1.35, 0.90, "Tín hiệu", "Bear khi\n" + r"$\tilde{p}(t) > \theta$", xanh)
+    mui(R(vm), L(lo))
+    mui(R(br), L(f2))
+    mui(B(lo), (lo[0] + lo[2] / 2, f2[1] + f2[3]))
+    mui((4.45, ft[1]), (4.45, f2[1] + f2[3]))
+    mui(B(jm), T(nh), mau=MAU["jump"], ls="--")
+    mui(B(nh), T(lg), mau=MAU["jump"], ls="--")
+    mui(R(f2), L(lg))
+    mui(R(lg), L(lm))
+    mui(R(lm), L(ng))
+    mui((lm[0] + lm[2] / 2, vv[1]), T(lm), mau="#9c9c9c", ls=":")
+    mui((ng[0] + ng[2] / 2, vv[1]), T(ng), mau="#9c9c9c", ls=":")
+    cl = hop(5.20, 0.17, 5.55, 0.66, "Bull: nắm VN-Index · Bear: tiền mặt hưởng rf",
+             "tín hiệu cuối phiên t, giao dịch tại đóng cửa phiên t+1", TOT, fs=8.4, fs2=7.0)
+    mui(B(ng), (ng[0] + ng[2] / 2, cl[1] + cl[3]), mau=xanh)
+    ax.text(5.5, -0.10, "Đường đứt nét cam: nhãn Jump Model chỉ làm nhãn huấn luyện, không làm feature. Đường chấm xám: h chọn "
+            "một lần tại mốc 31/12/2015; θ chọn lại trên V ở mỗi mốc.\nƯớc lượng lại mỗi 21 phiên (119 mốc OOS); giữa hai mốc, "
+            "Θ, bộ biến vĩ mô, thống kê z-score, hệ số logistic và θ giữ cố định.", ha="center", va="top", fontsize=7.4,
+            color=XAM, style="italic", linespacing=1.5)
+    return luu(fig, "3.3", "kien_truc_hai_tang", "Kiến trúc khung nhận diện hai tầng", "Tác giả xây dựng.")
+
+
+def hinh_3_4(plt, ctx):
+    from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
+    fig, ax = plt.subplots(figsize=(11, 4.9))
+    ax.set_xlim(0, 11)
+    ax.set_ylim(0.3, 5.2)
+    ax.axis("off")
+
+    def o(xc, yc, w, h, td, dong, mau, fc="white", ls="-"):
+        ax.add_patch(FancyBboxPatch((xc - w / 2, yc - h / 2), w, h, boxstyle="round,pad=0.02,rounding_size=0.06", fc=fc,
+                                    ec=mau, lw=1.4, ls=ls))
+        ax.text(xc, yc + 0.13, td, ha="center", va="center", fontsize=8.2, weight="bold", color=CHU)
+        ax.text(xc, yc - 0.17, dong, ha="center", va="center", fontsize=7.0, color=XAM)
+        return (xc - w / 2, yc - h / 2, w, h)
+
+    def mui(a, b, mau, ls="-", cong=0.0):
+        ax.add_patch(FancyArrowPatch(a, b, arrowstyle="-|>", mutation_scale=11, lw=1.2, color=mau, ls=ls,
+                                     connectionstyle=f"arc3,rad={cong}", shrinkA=0, shrinkB=0))
+
+    cx = {"t−1": 3.35, "t": 5.35, "t+1": 7.35, "t+2": 9.35}
+    for y, td, dong, loai in ((4.25, "Biến vĩ mô", "Mỹ, Hang Seng, USD/VND,\nlợi suất VN 1 năm", "vao"),
+                              (3.25, "Thị trường Việt Nam", "VN-Index, panel HOSE", "vao"),
+                              (2.25, "Detector", "tầng 1 và tầng 2", "t1"),
+                              (1.25, "Chiến lược", "vị thế chỉ số – tiền mặt", "kt")):
+        fc, mau = DAI[loai]
+        ax.add_patch(FancyBboxPatch((0.05, y - 0.45), 10.9, 0.9, boxstyle="round,pad=0,rounding_size=0.06", fc=fc,
+                                    ec="none"))
+        ax.text(0.2, y + 0.12, td, fontsize=8.6, weight="bold", color=mau, va="center")
+        ax.text(0.2, y - 0.2, dong, fontsize=6.9, color=XAM, va="center", linespacing=1.25)
+    for k, x in cx.items():
+        ax.text(x, 4.92, f"Phiên {k}", ha="center", va="center", fontsize=8.8, weight="bold", color=CHU)
+        ax.plot([x - 0.95] * 2, [0.78, 4.78], color="#cccccc", lw=0.6, ls=":")
+    ax.plot([cx["t+2"] + 0.95] * 2, [0.78, 4.78], color="#cccccc", lw=0.6, ls=":")
+    W, H = 1.75, 0.62
+    v0 = o(cx["t−1"], 4.25, W, H, "Giá trị ngày t−1", "đã công bố trước phiên t", XAM)
+    v1 = o(cx["t"], 4.25, W, H, "Giá trị ngày t", "chưa có tại phiên t", "#bbbbbb", fc="#fafafa", ls="--")
+    vn = o(cx["t"], 3.25, W, H, "Đóng cửa phiên t", "r(t), F1–F7(t)", "#444444")
+    dt = o(cx["t"], 2.25, W, H, "Tín hiệu s(t)", "dữ liệu đến hết phiên t", MAU["A_logistic"])
+    dt1 = o(cx["t+1"], 2.25, W, H, "Tín hiệu s(t+1)", "dùng giá trị vĩ mô ngày t", "#bbbbbb", fc="#fafafa", ls="--")
+    k1 = o(cx["t+1"], 1.25, W, H, "Khớp lệnh", "giá đóng cửa phiên t+1", TOT)
+    k2 = o(cx["t+2"], 1.25, W, H, "Vị thế mới", "hưởng lợi suất phiên t+2", TOT)
+    mui((v0[0] + v0[2] * 0.75, v0[1]), (dt[0], dt[1] + dt[3] * 0.75), TOT, cong=0.12)
+    mui((vn[0] + vn[2] / 2, vn[1]), (dt[0] + dt[2] / 2, dt[1] + dt[3]), TOT)
+    mui((v1[0] + v1[2], v1[1] + v1[3] / 2), (dt1[0] + dt1[2] * 0.75, dt1[1] + dt1[3]), "#9c9c9c", ls="--", cong=-0.3)
+    mui((dt[0] + dt[2] * 0.75, dt[1]), (k1[0], k1[1] + k1[3] / 2), MAU["A_logistic"], cong=0.3)
+    mui((k1[0] + k1[2], k1[1] + k1[3] / 2), (k2[0], k2[1] + k2[3] / 2), TOT)
+    ax.text(5.5, 0.62, "Mỹ đóng cửa vào rạng sáng hôm sau theo giờ Việt Nam và Hang Seng đóng cửa sau phiên Việt Nam, nên giá trị "
+            "ngày t chỉ được dùng cho phiên Việt Nam t+1;\nUSD/VND và lợi suất 1 năm của Việt Nam cũng được lấy trễ một phiên "
+            "(mục 3.3, quy tắc 4 ở mục 3.2.7). Ô viền nét đứt: thông tin chưa được dùng tại phiên t.", ha="center",
+            va="top", fontsize=7.1, color=XAM, style="italic", linespacing=1.5)
+    return luu(fig, "3.4", "dong_thoi_gian", "Dòng thời gian thông tin, tín hiệu và giao dịch", "Tác giả xây dựng.")
+
+
+def hinh_pla_1(plt, ctx):
+    from matplotlib.patches import Circle, FancyArrowPatch, FancyBboxPatch
+    fig, ax = plt.subplots(figsize=(11, 4.6))
+    ax.set_xlim(0, 11)
+    ax.set_ylim(0, 4.6)
+    ax.axis("off")
+    tim, cam = MAU["t_hmm"], MAU["jump"]
+
+    def nut(x, y, chu, an, mau, r=0.36):
+        if an:
+            ax.add_patch(Circle((x, y), r, fc="white", ec=mau, lw=1.6))
+        else:
+            ax.add_patch(FancyBboxPatch((x - r, y - r * 0.8), 2 * r, 1.6 * r, boxstyle="round,pad=0,rounding_size=0.06",
+                                        fc="#f3f3f3", ec="#444444", lw=1.4))
+        ax.text(x, y, chu, ha="center", va="center", fontsize=10.5, color=CHU)
+
+    def mui(a, b, mau):
+        ax.add_patch(FancyArrowPatch(a, b, arrowstyle="-|>", mutation_scale=11, lw=1.2, color=mau, shrinkA=0, shrinkB=0))
+
+    for x0, loai, td in ((0.05, "t1", "(a) HMM – mô hình xác suất"), (5.55, "t2", "(b) Jump Model – bài toán tối ưu")):
+        fc, mau = DAI[loai]
+        ax.add_patch(FancyBboxPatch((x0, 0.05), 5.4, 4.5, boxstyle="round,pad=0,rounding_size=0.08", fc=fc, ec="none"))
+        ax.text(x0 + 0.15, 4.47, td, fontsize=9.2, color=mau, weight="bold", va="top")
+    xs = (1.05, 2.75, 4.45)
+    ki = ("t-1", "t", "t+1")
+    for x, k in zip(xs, ki):
+        nut(x, 3.25, rf"$s_{{{k}}}$", True, tim)
+        nut(x, 1.85, rf"$r_{{{k}}}$", False, tim)
+        mui((x, 3.25 - 0.36), (x, 1.85 + 0.29), tim)
+    for a, b in zip(xs[:-1], xs[1:]):
+        mui((a + 0.36, 3.25), (b - 0.36, 3.25), tim)
+        ax.text((a + b) / 2, 3.42, r"$p_{ij}$", ha="center", va="bottom", fontsize=9, color=tim)
+    ax.text(0.25, 2.55, r"$\mu_{s_t}+\sigma_{s_t}\varepsilon_t$", fontsize=8.4, color=tim, ha="left", va="center")
+    for y, s in ((1.08, r"Cạnh = xác suất: $P(s_t=j\mid s_{t-1}=i)=p_{ij}$; $\varepsilon_t$ chuẩn hoặc t chuẩn hóa (2.4)"),
+                 (0.72, r"Suy luận trực tuyến: xác suất lọc $\hat{\xi}_{t|t}$ theo (2.5)–(2.6)"),
+                 (0.36, "Ước lượng: cực đại log-likelihood (2.7) bằng BFGS")):
+        ax.text(2.75, y, s, ha="center", va="center", fontsize=7.4, color=XAM)
+    xb = tuple(x + 5.5 for x in xs)
+    for x, k in zip(xb, ki):
+        nut(x, 3.25, rf"$s_{{{k}}}$", True, cam)
+        nut(x, 1.85, rf"$x_{{{k}}}$", False, cam)
+        ax.plot([x, x], [3.25 - 0.36, 1.85 + 0.29], color=cam, lw=1.3)
+    for (a, b), s in zip(zip(xb[:-1], xb[1:]), (r"$\lambda\,\mathbf{1}\{s_{t-1}\neq s_t\}$",
+                                                 r"$\lambda\,\mathbf{1}\{s_t\neq s_{t+1}\}$")):
+        ax.plot([a + 0.36, b - 0.36], [3.25, 3.25], color=cam, lw=1.3, ls="--")
+        ax.text((a + b) / 2, 3.70, s, ha="center", va="bottom", fontsize=8.6, color=cam)
+    ax.text(5.72, 2.55, r"$\ell(x_t,\theta_{s_t})$", fontsize=8.4, color=cam, ha="left", va="center")
+    for y, s in ((1.08, r"Cạnh = chi phí trong (2.8): $\ell(x,\theta)=\frac{1}{2}\|x-\theta\|_2^2$, phạt λ mỗi lần đổi trạng thái"),
+                 (0.72, r"Suy luận trực tuyến: đệ quy $d_t$ theo (2.10), Bear khi $d_t>0$"),
+                 (0.36, "Ước lượng: coordinate descent, quy hoạch động (2.9)")):
+        ax.text(8.25, y, s, ha="center", va="center", fontsize=7.4, color=XAM)
+    ax.text(5.5, -0.12, "Nút tròn: trạng thái ẩn (Bull/Bear); nút vuông: quan sát (lợi suất ở HMM, vector feature ở Jump Model).\n"
+            "Mũi tên ở (a) biểu diễn phụ thuộc xác suất; cạnh ở (b) không mang xác suất mà là các số hạng của hàm mục tiêu.",
+            ha="center", va="top", fontsize=7.2, color=XAM, style="italic", linespacing=1.5)
+    return luu(fig, "PLA.1", "hmm_jump_do_thi", "HMM và Jump Model biểu diễn dưới dạng đồ thị theo thời gian",
+               "Tác giả xây dựng.")
+
+
+
+HINH = {"2.1": hinh_2_1, "3.1": hinh_3_1, "3.2": hinh_3_2, "3.3": hinh_3_3, "3.4": hinh_3_4,
+        "4.1": hinh_4_1, "4.2": hinh_4_2, "4.3": hinh_4_3, "4.4": hinh_4_4,
         "4.5": hinh_4_5, "4.6": hinh_4_6, "4.7": hinh_4_7, "4.8": hinh_4_8, "4.9": hinh_4_9, "4.10": hinh_4_10,
-        "PL4.1": hinh_pl4_1, "PL4.2": hinh_pl4_2, "PL4.3": hinh_pl4_3}
+        "PL4.1": hinh_pl4_1, "PL4.2": hinh_pl4_2, "PL4.3": hinh_pl4_3, "PLA.1": hinh_pla_1}
 CAN_OOS = {"4.4", "4.5", "4.6", "4.7"}
 
 
