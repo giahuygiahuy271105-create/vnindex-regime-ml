@@ -55,8 +55,11 @@ Answers are stated at the level of evidence used in the thesis: **Yes**, **No**,
   RQ2 uses a one-sided sign test over episodes.
 - **Backtest.** Long/cash on VN-Index with 0.15% brokerage per side plus 0.1% sales tax; the risk-free rate is the
   State Bank base rate spliced with the 1-year government bond yield. Sharpe differences are tested with the
-  Ledoit–Wolf block bootstrap and HAC standard errors; the Deflated Sharpe Ratio uses the number of trials estimated
-  from the runs logged in `nhat_ky_chay.csv`.
+  Ledoit–Wolf block bootstrap and HAC standard errors; the Deflated Sharpe Ratio counts every strategy with a Sharpe
+  ratio in the backtest run as a trial (M = 9), adjusted for their average correlation (Q014, Q018).
+
+Formulas, parameter values and the functions that implement each step are in
+[`docs/phuong_phap.md`](docs/phuong_phap.md) (Vietnamese).
 
 ## Leakage controls
 
@@ -74,7 +77,8 @@ and every OOS run appends a line (time, commit, script, configuration, seed, SHA
 | OOS jobs run only from the frozen design, and every run is logged | `test_r1::test_chot_chan`, `test_r1::test_nhat_ky_danh_dau_code_chua_commit` |
 
 Every design decision is recorded in [`quyet_dinh/`](quyet_dinh) (Q001–Q018 plus two leakage reviews); committed
-decision files are never edited.
+decision files are never edited. [`quyet_dinh/README.md`](quyet_dinh/README.md) lists them with dates and when each was
+made relative to the OOS run.
 
 ## Getting started
 
@@ -103,11 +107,13 @@ version used in the thesis.
 
 ## Reproducing the results
 
-Run the scripts in this order; each step reads the outputs of earlier steps from `data/processed/`:
+A step-by-step guide with every command, its outputs and run times is in [`docs/tai_lap.md`](docs/tai_lap.md)
+(Vietnamese). In short, run the scripts in this order; each step reads the outputs of earlier steps from
+`data/processed/`:
 
 ```
 d1 → d2 → d3 → d4 (HOSE panel, breadth) → d5 → f1 → l1 → t0 → s1 → s2 → mo_phong (s3) → s4_s7
-   → t1 → m1 → m2 → e1_e2 → e3_e4 → b1_b3 → h1–h4 ;  Table 4.1: bang_4_1_thong_ke_mo_ta.py ;  figures: hinh_khoa_luan.py
+   → m1 --chi-chon → m2 → [pre-oos] → r1 (t1, m1) → e1_e2 → e3_e4 → b1_b3 → h1–h4 ;  Table 4.1: bang_4_1_thong_ke_mo_ta.py ;  figures: hinh_khoa_luan.py
 ```
 
 OOS steps go through `python scripts/r1_chay_oos.py`. Each script writes `data/processed/<step>_*` and a check report
@@ -136,9 +142,11 @@ vnindex-regime-ml/
 │                         (mo_hinh.py: HMM and Jump Model; metric.py; dgp.py; mo_phong.py; heuristic.py)
 ├── tests/                pytest suite, including the leakage tests above
 ├── quyet_dinh/           design decisions Q001–Q018 and leakage reviews (never edited once committed)
+├── docs/                 reproduction guide (tai_lap.md) and methodology with code locations (phuong_phap.md)
 ├── hinh/                 figures produced by the scripts (khoa_luan/: thesis figures; hau_kiem/: post-hoc)
 ├── nguon_du_lieu.csv     data sources, download dates and SHA-256
-├── nhat_ky_chay.csv      log of every OOS run (used for the number of trials in the Deflated Sharpe Ratio)
+├── nhat_ky_chay.csv      log of every run: commit, configuration, seed and SHA-256 of the outputs
+├── CITATION.cff          citation metadata (used by GitHub's "Cite this repository")
 ├── requirements.txt      direct dependencies; requirements-lock.txt: exact versions
 ├── CLAUDE.md             working conventions (roles, citation, git, leakage rules)
 └── data/                 not in git: raw/ and processed/

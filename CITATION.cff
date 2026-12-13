@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "Nếu dùng mã nguồn này, vui lòng trích dẫn khóa luận theo thông tin dưới đây."
+title: "vnindex-regime-ml: mã nguồn khóa luận nhận diện trạng thái thị trường trực tuyến trên VN-Index"
+type: software
+authors:
+  - family-names: "Bùi"
+    given-names: "Gia Huy"
+repository-code: "https://github.com/giahuygiahuy271105-create/vnindex-regime-ml"
+license: MIT
+keywords:
+  - market regime detection
+  - hidden Markov model
+  - statistical jump model
+  - machine learning
+  - VN-Index
+preferred-citation:
+  type: thesis
+  title: "Hoàn thiện nhận diện trạng thái thị trường trực tuyến trên thị trường chứng khoán Việt Nam: So sánh mô hình Markov-switching phi Gaussian, Statistical Jump Model và Machine Learning"
+  authors:
+    - family-names: "Bùi"
+      given-names: "Gia Huy"
+  thesis-type: "Khóa luận tốt nghiệp"
+  institution:
+    name: "Trường Đại học Công Thương TP. Hồ Chí Minh"
+  year: 2026
+  url: "https://github.com/giahuygiahuy271105-create/vnindex-regime-ml"

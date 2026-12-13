@@ -55,8 +55,10 @@ Câu trả lời ghi đúng mức bằng chứng dùng trong khóa luận: **Có
   trên các đợt.
 - **Backtest.** Nắm VN-Index hoặc tiền mặt, phí môi giới 0,15% mỗi chiều cộng thuế bán 0,1%; lãi suất phi rủi ro là lãi
   suất cơ bản của NHNN nối với lợi suất trái phiếu Chính phủ 1 năm. Chênh lệch Sharpe được kiểm định bằng bootstrap khối
-  Ledoit–Wolf và sai số chuẩn HAC; Deflated Sharpe Ratio dùng số lần thử ước lượng từ các lần chạy ghi trong
-  `nhat_ky_chay.csv`.
+  Ledoit–Wolf và sai số chuẩn HAC; Deflated Sharpe Ratio tính mỗi chiến lược có tỷ số Sharpe trong lần chạy backtest là
+  một thử nghiệm (M = 9), điều chỉnh theo tương quan trung bình giữa chúng (Q014, Q018).
+
+Công thức, giá trị tham số và hàm thực hiện từng bước nằm trong [`docs/phuong_phap.md`](docs/phuong_phap.md).
 
 ## Kiểm soát rò rỉ dữ liệu
 
@@ -74,7 +76,8 @@ nếu tag này không nằm trong lịch sử của `HEAD` hoặc còn thay đ�
 | OOS chỉ chạy từ thiết kế đã khóa và mọi lần chạy đều được ghi nhật ký | `test_r1::test_chot_chan`, `test_r1::test_nhat_ky_danh_dau_code_chua_commit` |
 
 Mọi quyết định thiết kế được ghi trong [`quyet_dinh/`](quyet_dinh) (Q001–Q018 và hai bản rà soát leakage); file quyết định
-đã commit thì không sửa.
+đã commit thì không sửa. [`quyet_dinh/README.md`](quyet_dinh/README.md) liệt kê các quyết định kèm ngày và thời điểm so
+với lần chạy OOS.
 
 ## Bắt đầu
 
@@ -102,11 +105,12 @@ lấy. Sau khi tải, so SHA-256 của tệp với cột `sha256` để chắc l
 
 ## Tái lập kết quả
 
-Chạy các script theo thứ tự dưới đây; mỗi bước đọc đầu ra của các bước trước trong `data/processed/`:
+Hướng dẫn chi tiết từng lệnh, đầu ra và thời gian chạy nằm trong [`docs/tai_lap.md`](docs/tai_lap.md). Tóm tắt: chạy
+các script theo thứ tự dưới đây; mỗi bước đọc đầu ra của các bước trước trong `data/processed/`:
 
 ```
 d1 → d2 → d3 → d4 (panel HOSE, breadth) → d5 → f1 → l1 → t0 → s1 → s2 → mo_phong (s3) → s4_s7
-   → t1 → m1 → m2 → e1_e2 → e3_e4 → b1_b3 → h1–h4 ;  Bảng 4.1: bang_4_1_thong_ke_mo_ta.py ;  hình khóa luận: hinh_khoa_luan.py
+   → m1 --chi-chon → m2 → [pre-oos] → r1 (t1, m1) → e1_e2 → e3_e4 → b1_b3 → h1–h4 ;  Bảng 4.1: bang_4_1_thong_ke_mo_ta.py ;  hình khóa luận: hinh_khoa_luan.py
 ```
 
 Các bước chạy trên OOS đi qua `python scripts/r1_chay_oos.py`. Mỗi script ghi `data/processed/<bước>_*` và một báo cáo
@@ -135,9 +139,11 @@ vnindex-regime-ml/
 │                         (mo_hinh.py: HMM và Jump Model; metric.py; dgp.py; mo_phong.py; heuristic.py)
 ├── tests/                bộ test pytest, gồm các test chống leakage ở trên
 ├── quyet_dinh/           quyết định thiết kế Q001–Q018 và các bản rà soát leakage (đã commit thì không sửa)
+├── docs/                 hướng dẫn tái lập (tai_lap.md) và phương pháp kèm vị trí trong code (phuong_phap.md)
 ├── hinh/                 hình do script tạo (khoa_luan/: hình trong khóa luận; hau_kiem/: hậu kiểm)
 ├── nguon_du_lieu.csv     nguồn, ngày tải và SHA-256 của dữ liệu gốc
-├── nhat_ky_chay.csv      nhật ký mọi lần chạy OOS (dùng cho số lần thử của Deflated Sharpe Ratio)
+├── nhat_ky_chay.csv      nhật ký mọi lần chạy: commit, cấu hình, seed và SHA-256 của đầu ra
+├── CITATION.cff          thông tin trích dẫn (GitHub dùng cho nút "Cite this repository")
 ├── requirements.txt      thư viện trực tiếp; requirements-lock.txt: đúng phiên bản
 ├── CLAUDE.md             quy ước làm việc (vai trò, trích dẫn, git, quy tắc chống leakage)
 └── data/                 không đưa lên git: raw/ và processed/
