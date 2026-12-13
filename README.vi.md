@@ -86,7 +86,7 @@ pip install -r requirements-lock.txt                    # đúng phiên bản d�
 pytest tests                                            # khoảng 4 phút; test cần dữ liệu sẽ tự bỏ qua
 ```
 
-Bộ test chạy được khi không có dữ liệu (110 test đạt; test cần `data/` hoặc được đánh dấu chậm sẽ tự bỏ qua).
+Bộ test chạy được khi không có dữ liệu (113 test đạt; test cần `data/` hoặc được đánh dấu chậm sẽ tự bỏ qua).
 Đặt `DGP_CHAM=1` hoặc `MO_HINH_CHAM=1` để chạy các test chậm.
 
 ## Dữ liệu
@@ -106,7 +106,7 @@ Chạy các script theo thứ tự dưới đây; mỗi bước đọc đầu ra
 
 ```
 d1 → d2 → d3 → d4 (panel HOSE, breadth) → d5 → f1 → l1 → t0 → s1 → s2 → mo_phong (s3) → s4_s7
-   → t1 → m1 → m2 → e1_e2 → e3_e4 → b1_b3 → h1–h4 ;  hình khóa luận: hinh_khoa_luan.py
+   → t1 → m1 → m2 → e1_e2 → e3_e4 → b1_b3 → h1–h4 ;  Bảng 4.1: bang_4_1_thong_ke_mo_ta.py ;  hình khóa luận: hinh_khoa_luan.py
 ```
 
 Các bước chạy trên OOS đi qua `python scripts/r1_chay_oos.py`. Mỗi script ghi `data/processed/<bước>_*` và một báo cáo
@@ -114,7 +114,7 @@ kiểm tra `data/processed/<bước>_kiem_dinh.txt`.
 
 | Bảng / biểu đồ trong khóa luận | Script | Tệp đầu ra |
 |---|---|---|
-| Bảng 4.1 Thống kê mô tả | — (mô men mẫu huấn luyện có trong `s1_kiem_dinh.txt`; cột OOS tính từ `d1_vnindex.csv` và `d2_rf.csv`) | — |
+| Bảng 4.1 Thống kê mô tả | `bang_4_1_thong_ke_mo_ta.py` | `bang_4_1_thong_ke_mo_ta.csv`, `bang_4_1_kiem_dinh.txt` |
 | Bảng 4.2 Kiểm tra tiền đề 2006–2015 | `t0_bic_k.py`, `s1_uoc_luong_dgp.py`, `s4_s7_phan_tich.py` | `t0_bic_k.csv`, `s1_kiem_dinh.txt`, `s7_null.csv` |
 | Bảng 4.3 Chấm điểm OOS tầng 1 | `e1_e2_cham_oos.py` | `e1_bang4.csv` |
 | Bảng 4.4 Độ trễ từng đợt Bear | `e1_e2_cham_oos.py`, `h1_hau_kiem.py` | `e1_bang5_dot.csv`, `h1_nam_san_va_phat_hien.csv` |

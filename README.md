@@ -86,7 +86,7 @@ pip install -r requirements-lock.txt                    # exact versions used fo
 pytest tests                                            # about 4 minutes; tests that need data are skipped
 ```
 
-The test suite runs without any data (110 tests pass; tests that need `data/` or are marked slow are skipped).
+The test suite runs without any data (113 tests pass; tests that need `data/` or are marked slow are skipped).
 Set `DGP_CHAM=1` or `MO_HINH_CHAM=1` to run the slow tests.
 
 ## Data
@@ -107,7 +107,7 @@ Run the scripts in this order; each step reads the outputs of earlier steps from
 
 ```
 d1 → d2 → d3 → d4 (HOSE panel, breadth) → d5 → f1 → l1 → t0 → s1 → s2 → mo_phong (s3) → s4_s7
-   → t1 → m1 → m2 → e1_e2 → e3_e4 → b1_b3 → h1–h4 ;  figures: hinh_khoa_luan.py
+   → t1 → m1 → m2 → e1_e2 → e3_e4 → b1_b3 → h1–h4 ;  Table 4.1: bang_4_1_thong_ke_mo_ta.py ;  figures: hinh_khoa_luan.py
 ```
 
 OOS steps go through `python scripts/r1_chay_oos.py`. Each script writes `data/processed/<step>_*` and a check report
@@ -115,7 +115,7 @@ OOS steps go through `python scripts/r1_chay_oos.py`. Each script writes `data/p
 
 | Thesis table / chart | Script | Output |
 |---|---|---|
-| Table 4.1 descriptive statistics | — (training-sample moments are in `s1_kiem_dinh.txt`; the OOS column is computed from `d1_vnindex.csv` and `d2_rf.csv`) | — |
+| Table 4.1 descriptive statistics | `bang_4_1_thong_ke_mo_ta.py` | `bang_4_1_thong_ke_mo_ta.csv`, `bang_4_1_kiem_dinh.txt` |
 | Table 4.2 checks on 2006–2015 | `t0_bic_k.py`, `s1_uoc_luong_dgp.py`, `s4_s7_phan_tich.py` | `t0_bic_k.csv`, `s1_kiem_dinh.txt`, `s7_null.csv` |
 | Table 4.3 OOS scores of tier-1 detectors | `e1_e2_cham_oos.py` | `e1_bang4.csv` |
 | Table 4.4 delay per Bear episode | `e1_e2_cham_oos.py`, `h1_hau_kiem.py` | `e1_bang5_dot.csv`, `h1_nam_san_va_phat_hien.csv` |
