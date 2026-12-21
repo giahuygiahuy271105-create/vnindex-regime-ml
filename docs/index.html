@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nhận diện trạng thái thị trường trực tuyến trên VN-Index | Bùi Gia Huy</title>
+<meta name="description" content="Tóm lược khóa luận tốt nghiệp: so sánh Gaussian HMM, Student-t HMM, Statistical Jump Model và học máy trong nhận diện Bull/Bear trực tuyến trên VN-Index 2016–2025.">
+<meta property="og:title" content="Nhận diện trạng thái thị trường trực tuyến trên VN-Index">
+<meta property="og:description" content="Jump Model giảm 60% báo động giả; học máy không báo Bear sớm hơn; sau phí chưa đủ bằng chứng vượt mua và nắm giữ.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230B3C6E'/%3E%3Cpath d='M6 22l6-7 5 4 9-11' stroke='%23fff' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme: light;
+  --navy:#0B3C6E; --blue:#0070C0; --ink:#17212e; --muted:#566273; --faint:#8a95a5;
+  --line:#e2e7ee; --bg:#f5f7fa; --card:#ffffff; --tint:#eef4fb;
+  --emph:#b3261e;
+  --s-a:#257de0; --s-jump:#f47230; --s-ap:#00b894; --s-b:#6a4ce2;
+  --s-neutral:#b8c1cd; --s-ref:#4a5563;
+  --ok-fg:#0a6b2c; --ok-bg:#e5f3ea; --no-fg:#a3261d; --no-bg:#fbeceb; --mid-fg:#7a5000; --mid-bg:#fdf1d8;
+  --r:14px; --maxw:1120px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;font-family:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:var(--blue)}
+h1,h2,h3{line-height:1.25;color:var(--navy);margin:0}
+h2{font-size:clamp(1.45rem,3.2vw,1.9rem);font-weight:700}
+h3{font-size:1.08rem;font-weight:600}
+p{margin:.5em 0}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 20px}
+strong.em{color:var(--emph)}
+
+/* nav */
+.nav{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.94);backdrop-filter:saturate(1.4) blur(8px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:18px;height:56px}
+.brand{font-weight:700;color:var(--navy);text-decoration:none;white-space:nowrap;font-size:.95rem}
+.nav ul{list-style:none;margin:0;padding:0;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1}
+.nav ul::-webkit-scrollbar{display:none}
+.nav a.lk{display:block;padding:6px 11px;border-radius:999px;text-decoration:none;color:var(--muted);font-size:.88rem;white-space:nowrap}
+.nav a.lk:hover,.nav a.lk.on{background:var(--tint);color:var(--navy)}
+@media (max-width:640px){.brand{display:none}}
+
+/* hero */
+.hero{background:linear-gradient(160deg,#0B3C6E 0%,#0d4f8f 55%,#0070C0 100%);color:#fff;padding:56px 0 64px}
+.hero .eyebrow{font-size:.85rem;letter-spacing:.02em;opacity:.85;display:flex;flex-wrap:wrap;gap:6px 18px}
+.hero h1{color:#fff;font-size:clamp(1.7rem,4.6vw,2.8rem);font-weight:700;margin:14px 0 10px;max-width:22ch}
+.hero .sub{font-size:clamp(1rem,2vw,1.15rem);opacity:.92;max-width:60ch}
+.hero .who{margin-top:18px;display:flex;flex-wrap:wrap;gap:8px 28px;font-size:.95rem}
+.hero .who b{font-weight:600}
+.lead{margin-top:26px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:var(--r);padding:16px 18px;max-width:78ch;font-size:1.02rem}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:-36px;position:relative}
+.kpi{background:var(--card);border-radius:var(--r);padding:18px;box-shadow:0 6px 22px rgba(11,60,110,.10);border:1px solid var(--line)}
+.kpi .v{font-size:clamp(1.5rem,3.4vw,2rem);font-weight:700;color:var(--navy);line-height:1.15;font-variant-numeric:tabular-nums}
+.kpi .k{color:var(--muted);font-size:.9rem;margin-top:6px}
+.kpi .tag{margin-top:10px}
+@media (max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:420px){.kpis{grid-template-columns:1fr}}
+
+/* sections */
+section{padding:56px 0 8px}
+.sec-head{display:flex;flex-direction:column;gap:6px;margin-bottom:22px}
+.sec-head .num{font-size:.8rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--blue)}
+.sec-head p{color:var(--muted);max-width:75ch;margin:0}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,1fr)} .g3{grid-template-columns:repeat(3,1fr)}
+@media (max-width:860px){.g2,.g3{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px}
+.card.tint{background:var(--tint);border-color:#d6e4f3}
+.card h3{margin-bottom:6px}
+.muted{color:var(--muted)} .small{font-size:.88rem}
+ul.clean{margin:.4em 0;padding-left:1.15em} ul.clean li{margin:.25em 0}
+
+/* answer badges */
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.tag::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.t-ok{color:var(--ok-fg);background:var(--ok-bg)} .t-no{color:var(--no-fg);background:var(--no-bg)} .t-mid{color:var(--mid-fg);background:var(--mid-bg)}
+.answers{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media (max-width:900px){.answers{grid-template-columns:1fr}}
+.ans{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.ans .q{font-weight:600;color:var(--navy)}
+.ans .n{font-size:.92rem;color:var(--muted)}
+.ans .rq{font-size:.78rem;font-weight:700;color:var(--blue);letter-spacing:.04em}
+
+/* timeline */
+.tl{margin:8px 0 4px}
+.tl-bar{display:flex;height:46px;border-radius:10px;overflow:hidden;font-size:.82rem;font-weight:600}
+.tl-bar div{display:flex;align-items:center;justify-content:center;color:#fff;padding:0 6px;text-align:center;line-height:1.15}
+.tl-bar .sh{display:none}@media (max-width:640px){.tl-bar{height:52px;font-size:.74rem}.tl-bar .lg{display:none}.tl-bar .sh{display:inline}.tl-w{font-size:.66rem}}
+.tl-w{flex:1;background:#8aa2bd} .tl-t{flex:10;background:#5b84b1} .tl-o{flex:10;background:var(--navy);position:relative}
+.tl-marks{position:relative;height:30px;margin-left:calc(11/21*100%)}
+.tl-marks span{position:absolute;top:4px;transform:translateX(-50%);width:22px;height:22px;border-radius:50%;background:var(--emph);color:#fff;font-size:.72rem;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.tl-legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.86rem;color:var(--muted);margin-top:6px}
+.tl-legend b{color:var(--emph)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}
+@media (max-width:860px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.stat .v{font-size:clamp(1.1rem,3.6vw,1.35rem);font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums}
+.stat .k{font-size:.86rem;color:var(--muted)}
+
+/* flow diagram */
+.flow{display:grid;grid-template-columns:1fr auto 1.25fr auto 1.25fr auto 1fr;align-items:stretch;gap:10px}
+.flow .arrow{display:flex;align-items:center;justify-content:center;color:var(--faint);font-size:1.4rem}
+.node{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.node.t1{border-top:4px solid var(--s-jump)} .node.t2{border-top:4px solid var(--s-a)} .node.dat{border-top:4px solid #8aa2bd} .node.out{border-top:4px solid var(--navy)}
+.node h4{margin:0 0 6px;font-size:.95rem;color:var(--navy)}
+.node ul{margin:0;padding-left:1.05em;font-size:.88rem;color:var(--muted)}
+.node .pill{display:inline-block;font-size:.75rem;background:var(--tint);color:var(--navy);border-radius:6px;padding:1px 7px;margin-top:8px}
+@media (max-width:980px){.flow{grid-template-columns:1fr}.flow .arrow{transform:rotate(90deg);height:22px}}
+
+/* charts */
+.chart-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px 18px 12px}
+.chart-card h3{margin-bottom:2px}
+.chart-card .cap{font-size:.86rem;color:var(--muted);margin:0 0 10px}
+.chart{width:100%;position:relative;min-height:120px}
+.chart svg{display:block;overflow:visible}
+.chart text{font-family:inherit;fill:var(--muted);font-size:12px}
+.chart .val{fill:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.chart .lab{fill:var(--ink);font-size:12.5px}
+.chart .axis line,.chart .grid line{stroke:var(--line)}
+.chart .zero{stroke:#9aa5b4}
+.chart .hit{fill:transparent;cursor:pointer}
+.chart .mk{transition:opacity .15s}
+.chart .dim .mk{opacity:.35}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px;margin:4px 0 10px}
+.seg button{border:0;background:transparent;font:inherit;font-size:.84rem;color:var(--muted);padding:5px 11px;border-radius:7px;cursor:pointer}
+.seg button.on{background:var(--card);color:var(--navy);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.84rem;color:var(--muted);margin:2px 0 6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.legend i.ln{width:16px;height:0;border-radius:0;border-top:2px dashed var(--s-ref);vertical-align:3px}
+.hint{font-size:.8rem;color:var(--faint)}
+details.tbl{margin-top:8px;font-size:.86rem}
+details.tbl summary{cursor:pointer;color:var(--blue);font-weight:500;list-style:none;display:inline-flex;gap:6px;align-items:center}
+details.tbl summary::-webkit-details-marker{display:none}
+details.tbl summary::before{content:"▸";font-size:.8rem}
+details.tbl[open] summary::before{content:"▾"}
+.tw{overflow-x:auto;margin-top:8px}
+table.data{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;min-width:420px}
+table.data th,table.data td{padding:6px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+table.data th:first-child,table.data td:first-child{text-align:left}
+table.data th{color:var(--navy);font-weight:600;background:var(--bg)}
+#tt{position:fixed;z-index:50;pointer-events:none;background:#fff;border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.12);border-radius:10px;padding:8px 11px;font-size:.84rem;opacity:0;transition:opacity .1s;max-width:260px}
+#tt .h{font-weight:600;color:var(--navy);margin-bottom:3px}
+#tt .r{display:flex;align-items:center;gap:7px;white-space:nowrap}
+#tt .r b{font-variant-numeric:tabular-nums;color:var(--ink)}
+#tt .r i{width:12px;height:0;border-top:2px solid;display:inline-block}
+#tt .r span{color:var(--muted)}
+
+/* callout + meters */
+.callout{border-left:0;background:#fff8f0;border:1px solid #f6dcc4;border-radius:var(--r);padding:18px 20px}
+.callout h3{color:#8a3a06}
+.meter{height:10px;border-radius:999px;background:var(--bg);overflow:hidden;margin:10px 0 4px;border:1px solid var(--line)}
+.meter>div{height:100%;border-radius:999px}
+.big{font-size:2rem;font-weight:700;color:var(--navy);line-height:1.1;font-variant-numeric:tabular-nums}
+.cause .no{display:inline-flex;width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font-weight:700;font-size:.85rem;align-items:center;justify-content:center;margin-bottom:8px}
+.note{font-size:.84rem;color:var(--muted);border-top:1px dashed var(--line);margin-top:12px;padding-top:10px}
+
+/* glossary */
+.gloss{display:grid;grid-template-columns:repeat(2,1fr);gap:0 28px}
+@media (max-width:760px){.gloss{grid-template-columns:1fr}}
+.gloss dt{font-weight:600;color:var(--navy);margin-top:12px}
+.gloss dd{margin:2px 0 0;color:var(--muted);font-size:.93rem}
+footer{margin-top:64px;background:var(--navy);color:#dbe6f3;padding:36px 0;font-size:.9rem}
+footer a{color:#fff}
+footer .grid{gap:20px}
+.mt{margin-top:16px}
+</style>
+</head>
+<body>
+<div id="tt" role="tooltip"></div>
+
+<nav class="nav" aria-label="Mục lục">
+  <div class="wrap">
+    <a class="brand" href="#top">VN-Index Regime</a>
+    <ul>
+      <li><a class="lk" href="#ket-qua">Kết quả</a></li>
+      <li><a class="lk" href="#van-de">Vấn đề</a></li>
+      <li><a class="lk" href="#thiet-ke">Dữ liệu</a></li>
+      <li><a class="lk" href="#phuong-phap">Phương pháp</a></li>
+      <li><a class="lk" href="#rq1">RQ1</a></li>
+      <li><a class="lk" href="#rq2">RQ2</a></li>
+      <li><a class="lk" href="#rq3">RQ3</a></li>
+      <li><a class="lk" href="#han-che">Hạn chế</a></li>
+      <li><a class="lk" href="#thuat-ngu">Thuật ngữ</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <div class="eyebrow"><span>Khóa luận tốt nghiệp</span><span>Trường Đại học Công Thương TP. HCM</span><span>2026</span></div>
+    <h1>Hoàn thiện nhận diện trạng thái thị trường trực tuyến trên TTCK Việt Nam</h1>
+    <p class="sub">So sánh mô hình Markov-switching phi Gaussian, Statistical Jump Model và Machine Learning trên VN-Index, ngoài mẫu 2016–2025</p>
+    <div class="who"><span>Sinh viên: <b>Bùi Gia Huy</b></span><span>Giảng viên hướng dẫn: <b>PGS. TS. Trần Phước</b></span></div>
+    <div class="lead">Khóa luận nhận diện thị trường đang ở trạng thái Bull hay Bear theo từng ngày, mỗi ngày chỉ dùng dữ liệu đến hôm đó. Statistical Jump Model giảm 60% báo động giả so với Gaussian HMM. Tầng học máy học nhãn Jump Model không báo Bear sớm hơn. Sau phí, tín hiệu chưa đủ bằng chứng vượt mua và nắm giữ nhưng giảm mức sụt giảm tối đa từ 45,3% xuống 26,1%.</div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="kpis">
+    <div class="kpi"><div class="v">−60%</div><div class="k">Báo động giả của Jump Model so với Gaussian HMM (3,53 → 1,41 lần/năm)</div><div class="tag t-ok">RQ1.2: Có, mức mô tả</div></div>
+    <div class="kpi"><div class="v">4 phiên</div><div class="k">Tổng lợi thế tốc độ của học máy trên 5 đợt Bear (p = 0,500)</div><div class="tag t-no">RQ2.1: Không</div></div>
+    <div class="kpi"><div class="v">0,540</div><div class="k">Sharpe sau phí của tín hiệu học máy, so với 0,575 khi mua và nắm giữ (p = 0,918)</div><div class="tag t-mid">RQ3.1: Chưa đủ bằng chứng</div></div>
+    <div class="kpi"><div class="v">−26,1%</div><div class="k">Mức sụt giảm tối đa của tín hiệu học máy, so với −45,3% khi mua và nắm giữ</div><div class="tag t-mid">Kết quả mô tả</div></div>
+  </div>
+</div>
+
+<main class="wrap">
+
+<section id="ket-qua">
+  <div class="sec-head"><span class="num">Kết quả trong 30 giây</span><h2>Sáu câu hỏi con, ba mức trả lời</h2>
+  <p>Mỗi câu hỏi được trả lời theo tiêu chí chốt trước khi chạy dữ liệu ngoài mẫu: <b>Có</b>, <b>Không</b> hoặc <b>Chưa đủ bằng chứng</b>. Số liệu theo Bảng 5.1.</p></div>
+  <div class="answers">
+    <div class="ans"><span class="rq">RQ1.1</span><div class="q">Student-t HMM có ít báo động giả hơn Gaussian HMM?</div><span class="tag t-no">Không</span><div class="n">3,43 so với 3,53 lần/năm; độ trễ trùng nhau ở cả năm đợt.</div></div>
+    <div class="ans"><span class="rq">RQ1.2</span><div class="q">Jump Model có ít báo động giả hơn Gaussian HMM?</div><span class="tag t-ok">Có, ở mức mô tả</span><div class="n">1,41 so với 3,53 lần/năm (−60%); độ trễ trung vị cùng 12 phiên.</div></div>
+    <div class="ans"><span class="rq">RQ2.1</span><div class="q">Học máy (bản A) có báo Bear sớm hơn Jump Model?</div><span class="tag t-no">Không</span><div class="n">Nhanh hơn 3/5 đợt, tổng 4 phiên, p = 0,500; báo động giả 1,81 so với 1,41.</div></div>
+    <div class="ans"><span class="rq">RQ2.2</span><div class="q">Thêm độ rộng thị trường (bản B) có báo sớm hơn?</div><span class="tag t-no">Không</span><div class="n">Nhanh hơn A′ ở 2/5 đợt, p = 0,813; báo động giả 2,32 so với 1,71.</div></div>
+    <div class="ans"><span class="rq">RQ3.1</span><div class="q">Tín hiệu học máy có Sharpe cao hơn mua và nắm giữ?</div><span class="tag t-mid">Chưa đủ bằng chứng</span><div class="n">ΔSharpe −0,035, p = 0,918; sụt giảm tối đa −26,1% so với −45,3%.</div></div>
+    <div class="ans"><span class="rq">RQ3.2</span><div class="q">Tín hiệu học máy có tốt hơn quy tắc đơn giản?</div><span class="tag t-mid">Chưa đủ bằng chứng</span><div class="n">Hơn MA 10 phiên 0,257 (p = 0,446) và volatility 0,242 (p = 0,348).</div></div>
+  </div>
+</section>
+
+<section id="van-de">
+  <div class="sec-head"><span class="num">01. Vấn đề nghiên cứu</span><h2>Bull hay Bear là biến ẩn, và nhận ra nó muộn thì mất tiền</h2></div>
+  <div class="grid g2">
+    <div class="card">
+      <ul class="clean">
+        <li>Không ai công bố thị trường đang ở trạng thái nào. Quy tắc đỉnh – đáy gán nhãn rõ ràng nhưng chỉ xác nhận <strong class="em">muộn</strong>, nên không dùng được để ra quyết định tại thời điểm đó.</li>
+        <li>Nhận diện <b>trực tuyến</b> buộc phải đánh đổi giữa tốc độ phát hiện và báo động giả.</li>
+        <li>Các nghiên cứu trước về VN-Index dùng xác suất làm trơn trên toàn mẫu, tức đã <strong class="em">dùng thông tin tương lai</strong> (look-ahead bias).</li>
+      </ul>
+    </div>
+    <div class="card tint">
+      <h3>Ba câu hỏi nghiên cứu</h3>
+      <ul class="clean">
+        <li><b>RQ1.</b> Nới lỏng giả định Gaussian (Student-t HMM, Jump Model) có làm detector ít báo động giả hơn Gaussian HMM không?</li>
+        <li><b>RQ2.</b> Học máy học nhãn Jump Model, thêm biến vĩ mô và độ rộng thị trường, có phát hiện Bear sớm hơn không?</li>
+        <li><b>RQ3.</b> Tín hiệu học máy có tạo giá trị kinh tế sau phí không?</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="thiet-ke">
+  <div class="sec-head"><span class="num">02. Dữ liệu và thiết kế</span><h2>Chốt thiết kế trên 2006–2015, chấm điểm một lần trên 2016–2025</h2>
+  <p>Mọi lựa chọn mô hình, tham số và ngưỡng chỉ dùng dữ liệu đến 31/12/2015. Thiết kế được khóa bằng tag <code>pre-oos</code> trong git trước khi chạy dữ liệu ngoài mẫu (OOS).</p></div>
+  <div class="card">
+    <div class="tl">
+      <div class="tl-bar"><div class="tl-w">2005</div><div class="tl-t"><span class="lg">2006–2015: huấn luyện, chốt thiết kế</span><span class="sh">2006–2015<br>huấn luyện</span></div><div class="tl-o"><span class="lg">2016–2025: ngoài mẫu (OOS)</span><span class="sh">2016–2025<br>ngoài mẫu</span></div></div>
+      <div class="tl-marks" id="tlm"></div>
+      <div class="tl-legend" id="tll"></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="v">2.490</div><div class="k">phiên huấn luyện, 2006–2015</div></div>
+      <div class="stat"><div class="v">2.498</div><div class="k">phiên ngoài mẫu, 2016–2025</div></div>
+      <div class="stat"><div class="v">119</div><div class="k">mốc ước lượng lại, mỗi 21 phiên</div></div>
+      <div class="stat"><div class="v">574 → 1.784</div><div class="k">VN-Index đầu và cuối giai đoạn OOS</div></div>
+    </div>
+  </div>
+  <div class="grid g2 mt">
+    <div class="card"><h3>Dữ liệu</h3><ul class="clean">
+      <li>VN-Index theo ngày, 2005–2025.</li>
+      <li>Panel cổ phiếu HOSE 2009–2025 để tính bảy biến độ rộng thị trường (tỷ lệ mã đóng cửa ở giá sàn, giá trần…).</li>
+      <li>Bảy biến vĩ mô và thị trường quốc tế; dữ liệu Mỹ và Hồng Kông ngày d chỉ dùng cho phiên Việt Nam d+1.</li></ul></div>
+    <div class="card"><h3>Năm quy tắc chống rò rỉ thông tin</h3><ul class="clean">
+      <li>Tín hiệu tại t chỉ dùng dữ liệu đến t; giao dịch từ phiên t+1.</li>
+      <li>Nhãn tại mốc τ chỉ tính từ dữ liệu đến τ và chỉ làm biến mục tiêu.</li>
+      <li>Chuẩn hóa, lọc biến, chọn siêu tham số chỉ trên dữ liệu huấn luyện của từng lần ước lượng.</li>
+      <li>Không dùng xác suất làm trơn hay chuỗi Viterbi toàn mẫu.</li>
+      <li>Mỗi lần chạy OOS được ghi nhật ký để tính Deflated Sharpe Ratio.</li></ul></div>
+  </div>
+</section>
+
+<section id="phuong-phap">
+  <div class="sec-head"><span class="num">03. Phương pháp</span><h2>Khung hai tầng</h2>
+  <p>Tầng 1 là các mô hình không giám sát chạy trực tuyến. Tầng 2 là hồi quy logistic phạt L1 học lại nhãn của Jump Model, thêm thông tin vĩ mô và độ rộng thị trường. Mọi mô hình được ước lượng lại mỗi 21 phiên.</p></div>
+  <div class="flow">
+    <div class="node dat"><h4>Dữ liệu đến ngày t</h4><ul><li>Lợi suất VN-Index</li><li>Biến vĩ mô</li><li>Độ rộng HOSE</li></ul></div>
+    <div class="arrow" aria-hidden="true">→</div>
+    <div class="node t1"><h4>Tầng 1: không giám sát</h4><ul><li>Gaussian HMM (mốc chuẩn)</li><li>Student-t HMM</li><li>Statistical Jump Model, λ = 5/3</li></ul><span class="pill">λ chọn trên mô phỏng</span></div>
+    <div class="arrow" aria-hidden="true">→</div>
+    <div class="node t2"><h4>Tầng 2: học máy</h4><ul><li>Logistic L1 học nhãn Jump Model</li><li>A: giá + vĩ mô (từ 2006)</li><li>A′: như A (từ 2009); B: A′ + độ rộng</li></ul><span class="pill">Ngưỡng: báo động giả ≤ Jump Model</span></div>
+    <div class="arrow" aria-hidden="true">→</div>
+    <div class="node out"><h4>Đánh giá</h4><ul><li>Chấm theo nhãn Lunde–Timmermann (15%, 15%)</li><li>Backtest: phí 0,15% mỗi chiều + thuế bán 0,1%</li></ul></div>
+  </div>
+  <p class="small muted mt">Sign test một phía trên 5 đợt Bear cho RQ2; bootstrap Ledoit–Wolf, sai số chuẩn HAC và hiệu chỉnh Holm cho RQ3. Mô phỏng trên bốn quá trình sinh dữ liệu (MS Gaussian, MS-AR(1), MS-GARCH, GARCH-t không có trạng thái) để chọn tham số và kiểm tra độ vững.</p>
+</section>
+
+<section id="rq1">
+  <div class="sec-head"><span class="num">04. RQ1</span><h2>Jump Model giảm mạnh báo động giả, Student-t HMM thì không</h2>
+  <p><span class="tag t-no">RQ1.1: Không</span> <span class="tag t-ok">RQ1.2: Có, ở mức mô tả</span></p></div>
+  <div class="chart-card">
+    <h3>Chấm điểm ngoài mẫu các detector tầng 1</h3>
+    <p class="cap">Bảng 4.3, OOS 2016–2025. Màu cam: Jump Model; xanh đậm: mốc Gaussian HMM. Chọn chỉ tiêu để so sánh; chạm vào thanh để xem đủ bốn chỉ tiêu.</p>
+    <div class="seg" id="seg1"></div>
+    <div class="chart" id="c1"></div>
+    <details class="tbl"><summary>Xem bảng số</summary><div class="tw" id="t1"></div></details>
+  </div>
+  <div class="grid g2 mt">
+    <div class="chart-card">
+      <h3>Nguồn gốc lợi thế: mức phạt λ</h3>
+      <p class="cap">Báo động giả/năm của Jump Model trên OOS theo λ. Mỗi lần chuyển trạng thái phải trả giá λ, nên dao động ngắn bị bỏ qua (hậu kiểm, Chương 4).</p>
+      <div class="chart" id="c2"></div>
+      <details class="tbl"><summary>Xem bảng số</summary><div class="tw" id="t2"></div></details>
+    </div>
+    <div class="chart-card">
+      <h3>Mô phỏng thị trường không có Bear</h3>
+      <p class="cap">Báo động giả/năm dưới GARCH(1,1)-t, trung bình 200 chuỗi (Bảng 4.2, Panel C). Mọi detector đều báo động giả; Jump Model ít nhất.</p>
+      <div class="chart" id="c3"></div>
+      <details class="tbl"><summary>Xem bảng số</summary><div class="tw" id="t3"></div></details>
+    </div>
+  </div>
+  <div class="grid g2 mt">
+    <div class="callout">
+      <h3>Cái giá: đợt Bear 2022 bị phát hiện trễ 66 phiên</h3>
+      <p>Gaussian HMM chỉ trễ 6 phiên ở đợt này. Nguyên nhân nằm ở mẫu huấn luyện: trạng thái Bear học từ mẫu có cú sập 2008 có độ lệch chuẩn khoảng <b>1,67%/ngày</b> (mốc 17/12/2021), trong khi 67 phiên đầu đợt 2022 chỉ <b>1,07%/ngày</b>. Khi mẫu bắt đầu từ 2009, Jump Model chỉ trễ <b>8 phiên</b>.</p>
+      <p class="small muted">Hậu kiểm mô tả trên một đợt Bear; thiết kế chính không thay đổi vì mẫu 2006 đã được chốt trước OOS.</p>
+    </div>
+    <div class="card">
+      <h3>Giới hạn của kết luận RQ1</h3>
+      <ul class="clean">
+        <li>Trên OOS không có phép thử thống kê cho RQ1; tỷ số báo động giả 0,40 có khoảng bootstrap 95% từ 0,20 đến 0,70 (hậu kiểm).</li>
+        <li>Trên mô phỏng, lợi thế của Jump Model chỉ lặp lại khi dữ liệu có cụm biến động (MS-GARCH).</li>
+        <li>Student-t HMM ước lượng bậc tự do ν có trung vị 39,5, sát cận trên 40, tức gần phân phối chuẩn.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="rq2">
+  <div class="sec-head"><span class="num">05. RQ2</span><h2>Tầng học máy không phát hiện Bear sớm hơn</h2>
+  <p><span class="tag t-no">RQ2.1: Không (p = 0,500)</span> <span class="tag t-no">RQ2.2: Không (p = 0,813)</span></p></div>
+  <div class="chart-card">
+    <h3>Độ trễ phát hiện từng đợt Bear ngoài mẫu</h3>
+    <p class="cap">Số phiên từ ngày Bear đầu tiên theo nhãn Lunde–Timmermann đến tín hiệu Bear đầu tiên (Bảng 4.4). Ít phiên hơn là tốt hơn.</p>
+    <div class="seg" id="seg4"></div>
+    <div class="legend" id="lg4"></div>
+    <div class="chart" id="c4"></div>
+    <p class="hint" id="h4"></p>
+    <details class="tbl"><summary>Xem bảng số</summary><div class="tw" id="t4"></div></details>
+  </div>
+  <h3 class="mt" style="margin-top:28px">Ba nguyên nhân</h3>
+  <div class="grid g3 mt">
+    <div class="card cause"><span class="no">1</span><h3>Học lại nhãn Jump Model</h3>
+      <div class="big">91,2%</div><div class="meter"><div style="width:91.2%;background:var(--s-a)"></div></div>
+      <p class="small muted">số phiên OOS mà A và Jump Model cùng tín hiệu. Mô hình học để tái tạo một tín hiệu thì khó đi trước tín hiệu ấy.</p></div>
+    <div class="card cause"><span class="no">2</span><h3>Ngưỡng bị ràng buộc</h3>
+      <div class="big">104/119</div><div class="meter"><div style="width:87.4%;background:var(--navy)"></div></div>
+      <p class="small muted">mốc mà ngưỡng dừng đúng tại giới hạn báo động giả của Jump Model. Muốn báo sớm hơn phải chấp nhận nhiều báo động giả hơn.</p></div>
+    <div class="card cause"><span class="no">3</span><h3>Độ rộng đến cùng lúc</h3>
+      <div class="chart" id="c5" style="min-height:170px"></div>
+      <p class="small muted">Đợt có nhiều mã nằm sàn hơn thì lợi thế tốc độ của B nhỏ hơn (Spearman −0,718, năm điểm, chỉ mô tả).</p></div>
+  </div>
+  <div class="card mt"><p style="margin:0"><b>Kết luận RQ2:</b> câu trả lời Không là giới hạn của thiết kế học nhãn Jump Model dưới cùng mức báo động giả, không có nghĩa học máy nói chung kém hơn. Không biến thể nào trong 29 phép kiểm tra độ nhạy (nhãn, cửa sổ, họ mô hình, λ) đổi kết luận này.</p></div>
+</section>
+
+<section id="rq3">
+  <div class="sec-head"><span class="num">06. RQ3</span><h2>Giảm sụt giảm, nhưng chưa đủ bằng chứng về Sharpe</h2>
+  <p><span class="tag t-mid">RQ3.1: Chưa đủ bằng chứng</span> <span class="tag t-mid">RQ3.2: Chưa đủ bằng chứng</span></p>
+  <p>Chiến lược nắm VN-Index khi tín hiệu Bull và giữ tiền mặt khi Bear, phí 0,15% mỗi chiều cộng thuế bán 0,1%.</p></div>
+  <div class="chart-card">
+    <h3>Hiệu quả sau phí của các chiến lược, 2016–2025</h3>
+    <p class="cap">Bảng 4.5. Bốn chiến lược đầu được kiểm định trong RQ3; các chiến lược còn lại chỉ để mô tả.</p>
+    <div class="seg" id="seg6"></div>
+    <div class="chart" id="c6"></div>
+    <details class="tbl"><summary>Xem bảng số</summary><div class="tw" id="t6"></div></details>
+  </div>
+  <div class="grid g2 mt">
+    <div class="chart-card">
+      <h3>Phí ăn mòn lợi thế</h3>
+      <p class="cap">Sharpe sau phí của A theo mức phí mỗi chiều, giữ nguyên thuế bán 0,1% (mục 4.1.5). A chỉ vượt mua và nắm giữ khi phí bằng 0.</p>
+      <div class="legend"><span><i style="background:var(--s-a)"></i>A (học máy)</span><span><i class="ln"></i>Mua và nắm giữ: 0,573–0,575</span></div>
+      <div class="chart" id="c7"></div>
+      <details class="tbl"><summary>Xem bảng số</summary><div class="tw" id="t7"></div></details>
+    </div>
+    <div class="chart-card">
+      <h3>Deflated Sharpe Ratio</h3>
+      <p class="cap">DSR hiệu chỉnh cho số chiến lược đã thử (Bảng 4.6, tập 9 chiến lược). Chỉ MA200 vượt 0,95.</p>
+      <div class="chart" id="c8"></div>
+      <details class="tbl"><summary>Xem bảng số</summary><div class="tw" id="t8"></div></details>
+    </div>
+  </div>
+  <div class="grid g3 mt">
+    <div class="card"><h3>Thị trường tăng dài hạn</h3><p class="small muted">VN-Index tăng từ 574,41 lên 1.784,49 điểm trong OOS, nên mỗi phiên đứng ngoài là bỏ lỡ phần tăng.</p></div>
+    <div class="card"><h3>Miễn phí môi giới chưa đủ</h3><p class="small muted">Một số công ty chứng khoán đã miễn phí môi giới, nhưng nhà đầu tư vẫn trả phí sở khoảng 0,03% và thuế bán 0,1%; chênh lệch ở mức phí thấp chưa được kiểm định.</p></div>
+    <div class="card"><h3>Giá trị thật sự</h3><p class="small muted">Mức sụt giảm tối đa giảm từ <b>−45,3%</b> xuống <b>−26,1%</b> (mô tả). Quy tắc MA200 đơn giản vẫn có Sharpe cao nhất, 0,737.</p></div>
+  </div>
+</section>
+
+<section id="han-che">
+  <div class="sec-head"><span class="num">07. Hạn chế và khuyến nghị</span><h2>Đọc kết quả trong giới hạn của nó</h2></div>
+  <div class="grid g3">
+    <div class="card"><h3>Hạn chế chính</h3><ul class="clean small">
+      <li>OOS chỉ có <b>năm đợt Bear</b>: sign test chỉ đạt mức 5% khi thắng cả năm đợt.</li>
+      <li>Nhãn Lunde–Timmermann (15%, 15%) do khóa luận xây dựng; độ trễ, báo động giả và BAC đều đo theo nhãn này.</li>
+      <li>Độ trễ ở đợt 2022 phụ thuộc mẫu huấn luyện.</li></ul></div>
+    <div class="card"><h3>Khuyến nghị nhà đầu tư</h3><ul class="clean small">
+      <li>Dùng tín hiệu để <b>quản trị sụt giảm</b>, không để tăng lợi nhuận.</li>
+      <li>Tính đủ phí và rủi ro khớp lệnh trước khi giao dịch theo tín hiệu.</li>
+      <li>Lấy quy tắc MA200 làm mốc so sánh.</li></ul></div>
+    <div class="card"><h3>Hàm ý nghiên cứu</h3><ul class="clean small">
+      <li>Đánh giá bằng độ trễ từng đợt và báo động giả, không chỉ bằng độ chính xác.</li>
+      <li>Báo cáo độ nhạy theo mẫu huấn luyện.</li>
+      <li>Mở rộng sang chỉ số khác, K = 3 trạng thái và purging.</li></ul></div>
+  </div>
+  <div class="card tint mt"><p style="margin:0"><b>Bài học:</b> trên thị trường ít đợt Bear và phí đáng kể, mô hình phức tạp hơn chưa chắc tốt hơn quy tắc đơn giản như MA200.</p></div>
+</section>
+
+<section id="thuat-ngu">
+  <div class="sec-head"><span class="num">08. Thuật ngữ</span><h2>Giải thích nhanh</h2></div>
+  <div class="card"><dl class="gloss">
+    <div><dt>Bull / Bear</dt><dd>Trạng thái giá tăng, rủi ro thấp / giá giảm, rủi ro cao.</dd>
+    <dt>Nhận diện trực tuyến</dt><dd>Mỗi ngày chỉ dùng dữ liệu đến ngày đó để kết luận trạng thái.</dd>
+    <dt>Look-ahead bias</dt><dd>Sai lệch do dùng thông tin chưa có tại thời điểm quyết định.</dd>
+    <dt>Walk-forward</dt><dd>Ước lượng lại định kỳ, mỗi lần chỉ dùng dữ liệu đến thời điểm đó.</dd>
+    <dt>OOS (ngoài mẫu)</dt><dd>Giai đoạn 2016–2025, không dùng cho bất kỳ lựa chọn thiết kế nào.</dd>
+    <dt>HMM</dt><dd>Mô hình Markov ẩn: lợi suất sinh ra từ một trong hai trạng thái không quan sát được.</dd>
+    <dt>Student-t HMM</dt><dd>HMM với phân phối t trong mỗi trạng thái, cho phép đuôi dày.</dd>
+    <dt>Statistical Jump Model</dt><dd>Phân cụm theo thời gian, phạt mỗi lần đổi trạng thái bằng mức λ.</dd>
+    <dt>Mức phạt λ</dt><dd>λ càng lớn, mô hình càng ít đổi trạng thái và càng chậm xác nhận Bear.</dd>
+    <dt>Nhãn Lunde–Timmermann</dt><dd>Quy tắc đỉnh – đáy (15%, 15%) dùng làm chuẩn chấm điểm, không dùng để giao dịch.</dd></div>
+    <div><dt>Báo động giả</dt><dd>Báo Bear khi thị trường đang Bull và không có đợt Bear nào bắt đầu ngay sau đó.</dd>
+    <dt>Nhấp nháy</dt><dd>Số lần tín hiệu đổi trạng thái mỗi năm; càng nhiều càng tốn phí.</dd>
+    <dt>Độ trễ phát hiện</dt><dd>Số phiên từ ngày Bear bắt đầu đến tín hiệu Bear đầu tiên.</dd>
+    <dt>BAC</dt><dd>Balanced accuracy: trung bình tỷ lệ đúng của lớp Bear và lớp Bull.</dd>
+    <dt>Sign test</dt><dd>Kiểm định dấu: đếm số đợt một mô hình thắng mô hình kia.</dd>
+    <dt>Sharpe</dt><dd>Lợi suất vượt lãi suất phi rủi ro trên mỗi đơn vị biến động, năm hóa.</dd>
+    <dt>Mức sụt giảm tối đa</dt><dd>Mức giảm lớn nhất từ đỉnh xuống đáy của giá trị tài sản.</dd>
+    <dt>Deflated Sharpe Ratio</dt><dd>Xác suất Sharpe thật dương sau khi tính đến số chiến lược đã thử.</dd>
+    <dt>Độ rộng thị trường</dt><dd>Các chỉ số đếm mã tăng, giảm, chạm trần, nằm sàn trên toàn sàn HOSE.</dd>
+    <dt>Logistic L1</dt><dd>Hồi quy logistic có phạt L1, tự loại bớt biến không cần thiết.</dd></div>
+  </dl></div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap grid g2">
+    <div><b>Khóa luận tốt nghiệp</b><br>Hoàn thiện nhận diện trạng thái thị trường trực tuyến trên TTCK Việt Nam: so sánh mô hình Markov-switching phi Gaussian, Statistical Jump Model và Machine Learning.<br>Bùi Gia Huy. GVHD: PGS. TS. Trần Phước. Trường Đại học Công Thương TP. HCM, 2026.</div>
+    <div>Mọi số liệu trên trang lấy từ các bảng của khóa luận; khi có khác biệt, khóa luận là bản gốc.<br>Mã nguồn và hướng dẫn tái lập: <a href="https://github.com/giahuygiahuy271105-create/vnindex-regime-ml">github.com/giahuygiahuy271105-create/vnindex-regime-ml</a></div>
+  </div>
+</footer>
+
+<script>
+(function(){
+"use strict";
+const NS="http://www.w3.org/2000/svg";
+const C={a:"var(--s-a)",jump:"var(--s-jump)",ap:"var(--s-ap)",b:"var(--s-b)",neu:"var(--s-neutral)",ref:"var(--s-ref)",navy:"var(--navy)"};
+const f=(v,d)=>(v<0?"−":"")+Math.abs(v).toFixed(d).replace(".",",");
+function el(tag,attrs,parent,text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;if(parent)parent.appendChild(e);return e;}
+
+/* tooltip */
+const tt=document.getElementById("tt");
+function tipShow(ev,head,rows){
+  tt.replaceChildren();
+  const h=document.createElement("div");h.className="h";h.textContent=head;tt.appendChild(h);
+  rows.forEach(r=>{const d=document.createElement("div");d.className="r";
+    if(r.c){const i=document.createElement("i");i.style.borderColor=r.c;d.appendChild(i);}
+    const b=document.createElement("b");b.textContent=r.v;d.appendChild(b);
+    if(r.k){const s=document.createElement("span");s.textContent=r.k;d.appendChild(s);}
+    tt.appendChild(d);});
+  tt.style.opacity=1;tipMove(ev);
+}
+function tipMove(ev){
+  let x,y;
+  if(ev.clientX!=null&&ev.type!=="focus"){x=ev.clientX;y=ev.clientY;}
+  else{const r=ev.target.getBoundingClientRect();x=r.left+r.width/2;y=r.top;}
+  const w=tt.offsetWidth,h=tt.offsetHeight;
+  let L=x+14,T=y-h-12; if(L+w>innerWidth-8)L=x-w-14; if(L<8)L=8; if(T<8)T=y+16;
+  tt.style.left=L+"px";tt.style.top=T+"px";
+}
+function tipHide(){tt.style.opacity=0;}
+function bindTip(node,head,rows,group){
+  node.setAttribute("tabindex","0");
+  node.setAttribute("aria-label",head+": "+rows.map(r=>(r.k?r.k+" ":"")+r.v).join(", "));
+  const on=ev=>{tipShow(ev,head,rows);if(group){group.root.classList.add("dim");group.mk.style.opacity=1;}};
+  const off=()=>{tipHide();if(group){group.root.classList.remove("dim");group.mk.style.opacity="";}};
+  node.addEventListener("pointerenter",on);node.addEventListener("pointermove",tipMove);node.addEventListener("pointerleave",off);
+  node.addEventListener("focus",on);node.addEventListener("blur",off);
+  node.addEventListener("click",ev=>{on(ev);});
+}
+function mount(id,draw){
+  const host=document.getElementById(id);let w0=0;
+  const run=()=>{const w=host.clientWidth;if(w&&w!==w0){w0=w;host.replaceChildren();draw(host,w);}};
+  host._redraw=()=>{w0=0;run();};
+  new ResizeObserver(run).observe(host);run();
+}
+function table(id,head,rows){
+  const t=document.createElement("table");t.className="data";
+  const tr=document.createElement("tr");head.forEach(h=>{const th=document.createElement("th");th.textContent=h;tr.appendChild(th);});
+  const th=document.createElement("thead");th.appendChild(tr);t.appendChild(th);
+  const tb=document.createElement("tbody");
+  rows.forEach(r=>{const tr=document.createElement("tr");r.forEach(c=>{const td=document.createElement("td");td.textContent=c;tr.appendChild(td);});tb.appendChild(tr);});
+  t.appendChild(tb);document.getElementById(id).replaceChildren(t);
+}
+function seg(id,opts,cur,on){
+  const box=document.getElementById(id);
+  opts.forEach(o=>{const b=document.createElement("button");b.type="button";b.textContent=o.label;b.dataset.k=o.key;
+    if(o.key===cur)b.classList.add("on");b.setAttribute("aria-pressed",o.key===cur);
+    b.addEventListener("click",()=>{box.querySelectorAll("button").forEach(x=>{x.classList.toggle("on",x===b);x.setAttribute("aria-pressed",x===b);});on(o.key);});
+    box.appendChild(b);});
+}
+/* rounded-right bar from x0 to x1 */
+function barPath(x0,x1,y,h,r){
+  if(x1<x0){const t=x0;x0=x1;x1=t;}
+  r=Math.min(r,(x1-x0),h/2);
+  return `M${x0},${y}H${x1-r}Q${x1},${y} ${x1},${y+r}V${y+h-r}Q${x1},${y+h} ${x1-r},${y+h}H${x0}Z`;
+}
+function niceMax(m){const p=Math.pow(10,Math.floor(Math.log10(m)));for(const s of [1,1.2,1.5,2,2.5,3,4,5,6,8,10]){if(s*p>=m)return s*p;}return 10*p;}
+
+/* horizontal bar chart */
+function niceStep(x){const p=Math.pow(10,Math.floor(Math.log10(x)));for(const m of [1,2,5,10]){if(m*p>=x)return m*p;}return 10*p;}
+function hbar(host,W,o){
+  const rows=o.rows, bh=o.bh||18, narrow=W<520;
+  const gap=narrow?10:(o.gap||12), lh=narrow?17:0;
+  const labW=narrow?0:Math.min(o.labW||180,Math.round(W*0.42));
+  const valW=o.valW||(o.valCol?58:64);
+  const top=(narrow?4:8)+(o.ref!=null?16:0), rowH=lh+bh+gap, H=top+rows.length*rowH+24;
+  const svg=el("svg",{width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":o.title||""},host);
+  const x0=narrow?2:labW+8, x1=W-valW;
+  const vmax=Math.max(...rows.map(r=>r.v));
+  const step=o.step||niceStep(vmax/3);
+  const max=o.max||Math.ceil(vmax/step)*step;
+  const X=v=>x0+(x1-x0)*v/max;
+  const dec=(String(+step.toFixed(6)).split(".")[1]||"").length;
+  const g=el("g",{class:"grid"},svg);
+  const ticks=[];for(let t=0;t<=max+1e-9;t+=step)ticks.push(t);
+  ticks.forEach(t=>{el("line",{x1:X(t),x2:X(t),y1:top-2,y2:H-22},g);el("text",{x:X(t),y:H-8,"text-anchor":"middle"},svg,o.tickFmt?o.tickFmt(t,dec):f(t,dec));});
+  if(o.ref!=null){el("line",{x1:X(o.ref),x2:X(o.ref),y1:top-2,y2:H-22,stroke:"var(--emph)","stroke-dasharray":"4 3","stroke-width":1.5},svg);
+    el("text",{x:X(o.ref)-4,y:top-8,"text-anchor":"end",style:"fill:var(--emph);font-weight:600;font-size:11px"},svg,o.refLabel||"");}
+  const root=el("g",{},svg);
+  rows.forEach((r,i)=>{
+    const y=top+i*rowH+lh;
+    if(narrow) el("text",{x:x0,y:y-5,class:"lab","font-weight":r.bold?600:400},svg,r.label);
+    else el("text",{x:labW,y:y+bh/2+4,"text-anchor":"end",class:"lab","font-weight":r.bold?600:400},svg,r.label);
+    const xe=Math.max(X(r.v),x0+1.5);
+    const mk=el("path",{d:barPath(x0,xe,y,bh,4),fill:r.c||C.neu,class:"mk"},root);
+    el("text",{x:o.valCol?x1+8:xe+6,y:y+bh/2+4,class:"val"},svg,r.vt);
+    const hit=el("rect",{x:0,y:y-lh-gap/2,width:W,height:rowH,class:"hit"},svg);
+    bindTip(hit,r.label,r.tip||[{v:r.vt}],{root,mk});
+  });
+}
+
+/* ===== data (Bảng 4.2–4.6) ===== */
+const T43=[
+ {n:"Gaussian HMM",fa:3.53,fl:12.5,bac:0.622,lag:12,c:C.navy},
+ {n:"Student-t HMM",fa:3.43,fl:12.1,bac:0.625,lag:12,c:C.neu},
+ {n:"Jump Model (λ = 5/3)",fa:1.41,fl:4.9,bac:0.718,lag:12,c:C.jump,bold:true},
+ {n:"MA (L = 10)",fa:12.80,fl:34.4,bac:0.630,lag:1,c:C.neu},
+ {n:"Volatility (p = 50)",fa:2.12,fl:7.1,bac:0.630,lag:7,c:C.neu},
+ {n:"LT trực tuyến",fa:0.00,fl:1.2,bac:0.727,lag:35,c:C.neu}];
+const M1={fa:{label:"Báo động giả/năm ↓",d:2},fl:{label:"Nhấp nháy/năm ↓",d:1},bac:{label:"BAC ↑",d:3},lag:{label:"Độ trễ trung vị (phiên) ↓",d:0}};
+let m1="fa";
+seg("seg1",Object.keys(M1).map(k=>({key:k,label:M1[k].label})),m1,k=>{m1=k;document.getElementById("c1")._redraw();});
+mount("c1",(h,W)=>{
+  const M=M1[m1];
+  hbar(h,W,{title:"Bảng 4.3 "+M.label,labW:190,max:m1==="bac"?1:null,step:m1==="bac"?0.25:null,
+    rows:T43.map(r=>({label:r.n,v:r[m1],vt:f(r[m1],M.d),c:r.c,bold:r.bold,
+      tip:[{k:"báo động giả/năm",v:f(r.fa,2)},{k:"nhấp nháy/năm",v:f(r.fl,1)},{k:"BAC",v:f(r.bac,3)},{k:"độ trễ trung vị",v:r.lag+" phiên"}]}))});
+});
+table("t1",["Detector","Báo động giả/năm","Nhấp nháy/năm","BAC","Độ trễ trung vị (phiên)"],T43.map(r=>[r.n,f(r.fa,2),f(r.fl,1),f(r.bac,3),String(r.lag)]));
+
+const LAM=[{n:"λ = 0 (bỏ mức phạt)",fa:3.93,lag:null},{n:"λ = 5/3 (khóa luận)",fa:1.41,lag:12,bold:true},{n:"λ = 5",fa:1.11,lag:14},{n:"λ = 15",fa:0.50,lag:15}];
+mount("c2",(h,W)=>hbar(h,W,{title:"Báo động giả theo λ",labW:150,valW:120,
+  rows:LAM.map(r=>({label:r.n,v:r.fa,vt:f(r.fa,2)+(r.lag?" (trễ "+r.lag+")":""),c:r.bold?C.jump:C.neu,bold:r.bold,
+    tip:[{k:"báo động giả/năm",v:f(r.fa,2)}].concat(r.lag?[{k:"độ trễ trung vị",v:r.lag+" phiên"}]:[])}))}));
+table("t2",["λ","Báo động giả/năm","Độ trễ trung vị (phiên)"],LAM.map(r=>[r.n,f(r.fa,2),r.lag?String(r.lag):"–"]));
+
+const NUL=[{n:"Gaussian HMM",v:6.82,fl:13.64},{n:"Student-t HMM",v:6.57,fl:13.14},{n:"Jump Model, λ = 5/3",v:2.90,fl:5.80,hi:1},{n:"Jump Model, λ = 0",v:7.97,fl:15.93},{n:"MA (L = 10)",v:23.47,fl:46.94},{n:"Volatility (p = 50)",v:4.62,fl:9.22}];
+mount("c3",(h,W)=>hbar(h,W,{title:"Báo động giả dưới DGP null",labW:150,
+  rows:NUL.map(r=>({label:r.n,v:r.v,vt:f(r.v,2),c:r.hi?C.jump:C.neu,bold:r.hi,tip:[{k:"báo động giả/năm",v:f(r.v,2)},{k:"nhấp nháy/năm",v:f(r.fl,2)}]}))}));
+table("t3",["Detector","Báo động giả/năm","Nhấp nháy/năm"],NUL.map(r=>[r.n,f(r.v,2),f(r.fl,2)]));
+
+/* timeline markers */
+const EP=[{d:"10/04/2018",y:2018+99/365,lab:"04/2018"},{d:"07/11/2019",y:2019+310/365,lab:"11/2019"},{d:"07/01/2022",y:2022+6/365,lab:"01/2022"},{d:"07/09/2023",y:2023+249/365,lab:"09/2023"},{d:"18/03/2025",y:2025+76/365,lab:"03/2025"}];
+const tlm=document.getElementById("tlm"),tll=document.getElementById("tll");
+EP.forEach((e,i)=>{const s=document.createElement("span");s.style.left=((e.y-2016)/10*100)+"%";s.textContent=i+1;s.title="Đợt Bear bắt đầu "+e.d;tlm.appendChild(s);
+  const l=document.createElement("span");const b=document.createElement("b");b.textContent=(i+1)+" ";l.appendChild(b);l.appendChild(document.createTextNode(e.d));tll.appendChild(l);});
+const tl0=document.createElement("div");tl0.style.width="100%";tl0.textContent="Ngày bắt đầu 5 đợt Bear ngoài mẫu theo nhãn Lunde–Timmermann (15%, 15%):";tll.prepend(tl0);
+
+/* RQ2 dumbbell */
+const D44=[{e:"Đợt 04/2018",jump:9,a:7,ap:15,b:7,f1:0.430,f4:0.139},{e:"Đợt 11/2019",jump:16,a:15,ap:12,b:11,f1:0.032,f4:0.042},{e:"Đợt 01/2022",jump:66,a:65,ap:7,b:11,f1:0.551,f4:0.308},{e:"Đợt 09/2023",jump:12,a:12,ap:12,b:12,f1:0.613,f4:0.279},{e:"Đợt 03/2025",jump:12,a:12,ap:12,b:12,f1:0.970,f4:0.671}];
+const V4={
+ rq21:{label:"RQ2.1: A so với Jump Model",ref:{k:"jump",n:"Jump Model trực tuyến",c:C.jump},cmp:{k:"a",n:"A (học máy)",c:C.a},hint:"A nhanh hơn ở 3/5 đợt, cộng lại 4 phiên; sign test một phía p = 0,500. Báo động giả 1,81 so với 1,41 lần/năm."},
+ rq22:{label:"RQ2.2: B so với A′",ref:{k:"ap",n:"A′ (học từ 2009)",c:C.ap},cmp:{k:"b",n:"B (A′ + độ rộng)",c:C.b},hint:"B nhanh hơn A′ ở 2/5 đợt, chậm hơn ở đợt 2022; p = 0,813. Báo động giả 2,32 so với 1,71 lần/năm."}};
+let m4="rq21";
+function legend4(){const v=V4[m4],lg=document.getElementById("lg4");lg.replaceChildren();
+  [v.ref,v.cmp].forEach(s=>{const sp=document.createElement("span");const i=document.createElement("i");i.style.background=s.c;sp.appendChild(i);sp.appendChild(document.createTextNode(s.n));lg.appendChild(sp);});
+  document.getElementById("h4").textContent=v.hint;}
+seg("seg4",Object.keys(V4).map(k=>({key:k,label:V4[k].label})),m4,k=>{m4=k;legend4();document.getElementById("c4")._redraw();});
+legend4();
+mount("c4",(host,W)=>{
+  const v=V4[m4], narrow=W<560;
+  const labW=narrow?54:110, dW=narrow?80:130, top=10, rh=narrow?40:44;
+  const H=top+D44.length*rh+24;
+  const svg=el("svg",{width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"Độ trễ phát hiện từng đợt Bear"},host);
+  const x0=labW+10,x1=W-dW-10,max=70,X=t=>x0+(x1-x0)*t/max;
+  const g=el("g",{class:"grid"},svg);
+  [0,10,20,30,40,50,60,70].forEach(t=>{if(narrow&&t%20)return;el("line",{x1:X(t),x2:X(t),y1:top-4,y2:H-22},g);el("text",{x:X(t),y:H-6,"text-anchor":"middle"},svg,t);});
+  el("text",{x:x1+10,y:top+2,class:"lab",style:"font-size:11px;font-weight:600"},svg,"Chênh lệch");
+  D44.forEach((d,i)=>{
+    const y=top+i*rh+rh/2+6, r=d[v.ref.k], c=d[v.cmp.k], diff=r-c;
+    el("text",{x:labW,y:y+4,"text-anchor":"end",class:"lab"},svg,narrow?EP[i].lab:d.e);
+    el("line",{x1:X(Math.min(r,c)),x2:X(Math.max(r,c)),y1:y,y2:y,stroke:"#c9d1dc","stroke-width":3,"stroke-linecap":"round"},svg);
+    const off=r===c?4:0;
+    el("circle",{cx:X(r),cy:y-off,r:6.5,fill:v.ref.c,stroke:"#fff","stroke-width":2},svg);
+    el("circle",{cx:X(c),cy:y+off,r:6.5,fill:v.cmp.c,stroke:"#fff","stroke-width":2},svg);
+    const txt=diff>0?("nhanh hơn "+diff):diff<0?("chậm hơn "+(-diff)):"hòa";
+    el("text",{x:x1+10,y:y+4,class:"val",style:diff>0?"fill:var(--ok-fg)":diff<0?"fill:var(--no-fg)":""},svg,txt);
+    const hit=el("rect",{x:0,y:y-rh/2,width:W,height:rh,class:"hit"},svg);
+    bindTip(hit,d.e,[{c:v.ref.c,v:r+" phiên",k:v.ref.n},{c:v.cmp.c,v:c+" phiên",k:v.cmp.n}]);
+  });
+  el("text",{x:(x0+x1)/2,y:H+12,"text-anchor":"middle",style:"font-size:11px"},svg,"");
+});
+table("t4",["Đợt Bear (ngày đầu tiên)","Jump Model","A","A′","B","F1 lớn nhất","F4 lớn nhất"],
+  D44.map((d,i)=>[EP[i].d,String(d.jump),String(d.a),String(d.ap),String(d.b),f(d.f1,3),f(d.f4,3)]).concat([["Độ trễ trung vị","12","12","12","11","–","–"],["Báo động giả/năm","1,41","1,81","1,71","2,32","–","–"]]));
+
+/* scatter F4 vs B advantage */
+mount("c5",(host,W)=>{
+  const H=190,l=34,r=14,t=26,b=34;
+  const svg=el("svg",{width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"Mức nằm sàn và lợi thế tốc độ của B"},host);
+  const X=v=>l+(W-l-r)*v/0.7, Y=v=>t+(H-t-b)*(10-v)/16;
+  const g=el("g",{class:"grid"},svg);
+  [-4,0,4,8].forEach(v=>{el("line",{x1:l,x2:W-r,y1:Y(v),y2:Y(v),class:v===0?"zero":""},g);el("text",{x:l-6,y:Y(v)+4,"text-anchor":"end"},svg,f(v,0));});
+  [0,0.35,0.7].forEach(v=>el("text",{x:X(v),y:H-18,"text-anchor":"middle"},svg,f(v,2)));
+  el("text",{x:(l+W-r)/2,y:H-3,"text-anchor":"middle",style:"font-size:11px"},svg,"Tỷ lệ mã nằm sàn lớn nhất (F4)");
+  el("text",{x:l-30,y:11,style:"font-size:11px"},svg,"B nhanh hơn A′ (phiên)");
+  D44.forEach((d,i)=>{const adv=d.ap-d.b;const cx=X(d.f4),cy=Y(adv);
+    el("circle",{cx,cy,r:5.5,fill:C.b,stroke:"#fff","stroke-width":2},svg);
+    el("text",{x:cx+(i===3?-8:8),y:cy+(i===3?14:-7),"text-anchor":i===3?"end":"start",class:"lab",style:"font-size:11px"},svg,EP[i].lab.slice(3));
+    const hit=el("circle",{cx,cy,r:14,class:"hit"},svg);
+    bindTip(hit,d.e,[{v:f(d.f4,3),k:"F4 lớn nhất"},{v:(adv>0?"+":"")+f(adv,0)+" phiên",k:"B nhanh hơn A′"}]);});
+});
+
+/* RQ3 strategies */
+const T45=[
+ {n:"A (học máy)",sh:0.540,ret:8.8,vol:12.4,mdd:-26.1,cal:0.256,c:C.a,test:1},
+ {n:"Mua và nắm giữ",sh:0.575,ret:12.1,vol:18.4,mdd:-45.3,cal:0.233,c:C.ref,test:1},
+ {n:"MA (L = 10)",sh:0.282,ret:5.3,vol:11.8,mdd:-35.0,cal:0.095,test:1},
+ {n:"Volatility (p = 50)",sh:0.298,ret:5.5,vol:12.0,mdd:-23.0,cal:0.155,test:1},
+ {n:"MA200 (mô tả)",sh:0.737,ret:12.2,vol:13.4,mdd:-29.6,cal:0.333},
+ {n:"LT trực tuyến (mô tả)",sh:0.589,ret:10.9,vol:15.2,mdd:-30.3,cal:0.295},
+ {n:"Jump Model (mô tả)",sh:0.480,ret:8.1,vol:12.6,mdd:-27.0,cal:0.223,c:C.jump},
+ {n:"Student-t HMM (mô tả)",sh:0.388,ret:7.1,vol:13.6,mdd:-32.6,cal:0.162},
+ {n:"Gaussian HMM (mô tả)",sh:0.330,ret:6.3,vol:13.7,mdd:-34.1,cal:0.133}];
+const M6={sh:{label:"Sharpe ↑",d:3},mdd:{label:"Sụt giảm tối đa",d:1,pct:1},ret:{label:"Lợi suất năm (%)",d:1},vol:{label:"Biến động năm (%)",d:1},cal:{label:"Calmar ↑",d:3}};
+let m6="sh";
+seg("seg6",Object.keys(M6).map(k=>({key:k,label:M6[k].label})),m6,k=>{m6=k;document.getElementById("c6")._redraw();});
+mount("c6",(h,W)=>{const M=M6[m6];
+  hbar(h,W,{title:"Bảng 4.5 "+M.label,labW:190,bh:18,gap:10,
+    tickFmt:m6==="mdd"?((t)=>(t?"−":"")+f(t,0)+"%"):null,
+    rows:T45.map(r=>{const v=m6==="mdd"?-r.mdd:r[m6];return{label:r.n,v,vt:m6==="mdd"?f(r.mdd,1)+"%":f(r[m6],M.d),c:r.c||C.neu,bold:r.test,
+      tip:[{k:"Sharpe",v:f(r.sh,3)},{k:"lợi suất năm",v:f(r.ret,1)+"%"},{k:"biến động năm",v:f(r.vol,1)+"%"},{k:"sụt giảm tối đa",v:f(r.mdd,1)+"%"},{k:"Calmar",v:f(r.cal,3)}]};})});
+});
+table("t6",["Chiến lược","Sharpe","Lợi suất năm (%)","Biến động năm (%)","Sụt giảm tối đa (%)","Calmar"],T45.map(r=>[r.n,f(r.sh,3),f(r.ret,1),f(r.vol,1),f(r.mdd,1),f(r.cal,3)]));
+
+/* fee sensitivity line */
+const FEE=[{x:0,y:0.609},{x:0.10,y:0.563},{x:0.15,y:0.540},{x:0.25,y:0.493},{x:0.35,y:0.446}];
+mount("c7",(host,W)=>{
+  const H=250,l=44,r=16,t=14,b=40;
+  const svg=el("svg",{width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"Sharpe của A theo mức phí"},host);
+  const X=v=>l+(W-l-r)*v/0.35, Y=v=>t+(H-t-b)*(0.65-v)/0.25;
+  const g=el("g",{class:"grid"},svg);
+  [0.40,0.45,0.50,0.55,0.60,0.65].forEach(v=>{el("line",{x1:l,x2:W-r,y1:Y(v),y2:Y(v)},g);el("text",{x:l-6,y:Y(v)+4,"text-anchor":"end"},svg,f(v,2));});
+  const narrow=W<520;
+  FEE.forEach(p=>{if(narrow&&(p.x===0.10||p.x===0.25))return;el("text",{x:X(p.x),y:H-22,"text-anchor":"middle"},svg,f(p.x,2)+"%");});
+  el("text",{x:(l+W-r)/2,y:H-4,"text-anchor":"middle",style:"font-size:11px"},svg,"Phí giao dịch mỗi chiều");
+  el("line",{x1:X(0.03),x2:X(0.03),y1:t,y2:H-b,stroke:"#9aa5b4","stroke-dasharray":"2 3"},svg);
+  el("text",{x:X(0.03)+5,y:H-b-8,style:"font-size:11px"},svg,"phí sở ≈ 0,03%");
+  el("line",{x1:l,x2:W-r,y1:Y(0.575),y2:Y(0.575),stroke:C.ref,"stroke-width":1.5,"stroke-dasharray":"6 4"},svg);
+  el("path",{d:FEE.map((p,i)=>(i?"L":"M")+X(p.x)+","+Y(p.y)).join(""),fill:"none",stroke:C.a,"stroke-width":2.5,"stroke-linejoin":"round"},svg);
+  FEE.forEach(p=>{const hi=p.x===0.15;
+    el("circle",{cx:X(p.x),cy:Y(p.y),r:hi?6.5:4.5,fill:hi?"var(--emph)":C.a,stroke:"#fff","stroke-width":2},svg);
+    if(p.x===0.10||p.x===0.25)return;
+    const lbl=f(p.y,3)+(hi?" (giả định)":"");
+    el("text",{x:X(p.x)+(p.x===0.35?-6:8),y:Y(p.y)+(p.x===0.35?18:-10),"text-anchor":p.x===0.35?"end":"start",class:"val",style:"font-size:11.5px"+(hi?";fill:var(--emph)":"")},svg,lbl);});
+  el("text",{x:W-r,y:Y(0.575)-6,"text-anchor":"end",style:"font-size:11px"},svg,"Mua và nắm giữ");
+  const cross=el("line",{x1:0,x2:0,y1:t,y2:H-b,stroke:"#7b8696","stroke-width":1,opacity:0},svg);
+  const hit=el("rect",{x:l,y:t,width:W-l-r,height:H-t-b,class:"hit"},svg);
+  hit.setAttribute("tabindex","0");hit.setAttribute("aria-label","Sharpe của A theo phí: "+FEE.map(p=>f(p.x,2)+"%: "+f(p.y,3)).join("; "));
+  const show=ev=>{const rc=svg.getBoundingClientRect();const px=(ev.clientX!=null?ev.clientX-rc.left:X(0.15));
+    let best=FEE[0];FEE.forEach(p=>{if(Math.abs(X(p.x)-px)<Math.abs(X(best.x)-px))best=p;});
+    cross.setAttribute("x1",X(best.x));cross.setAttribute("x2",X(best.x));cross.setAttribute("opacity",1);
+    tipShow(ev,"Phí "+f(best.x,2)+"% mỗi chiều",[{c:"var(--s-a)",v:f(best.y,3),k:"A (học máy)"},{c:"var(--s-ref)",v:"0,573–0,575",k:"Mua và nắm giữ"}]);};
+  hit.addEventListener("pointermove",show);hit.addEventListener("pointerenter",show);hit.addEventListener("focus",show);
+  const off=()=>{tipHide();cross.setAttribute("opacity",0);};hit.addEventListener("pointerleave",off);hit.addEventListener("blur",off);
+});
+table("t7",["Phí mỗi chiều","Sharpe của A","Sharpe mua và nắm giữ"],FEE.map(p=>[f(p.x,2)+"%",f(p.y,3),"0,573–0,575"]));
+
+/* DSR */
+const DSR=[{n:"MA200",v:0.967},{n:"LT trực tuyến",v:0.917},{n:"Mua và nắm giữ",v:0.912,c:C.ref},{n:"A (học máy)",v:0.891,c:C.a},{n:"Jump Model",v:0.854,c:C.jump},{n:"Student-t HMM",v:0.780},{n:"Gaussian HMM",v:0.725},{n:"Volatility (p = 50)",v:0.690},{n:"MA (L = 10)",v:0.673}];
+mount("c8",(h,W)=>hbar(h,W,{title:"Deflated Sharpe Ratio",labW:140,bh:16,gap:9,max:1,step:0.25,valCol:true,ref:0.95,refLabel:"ngưỡng 0,95",
+  rows:DSR.map(r=>({label:r.n,v:r.v,vt:f(r.v,3),c:r.c||C.neu,tip:[{k:"DSR",v:f(r.v,3)}]}))}));
+table("t8",["Chiến lược","DSR (tập 9 chiến lược)"],DSR.map(r=>[r.n,f(r.v,3)]));
+
+/* nav highlight: chỉ cuộn ngang thanh mục lục, không đụng tới cuộn dọc của trang */
+const navUl=document.querySelector(".nav ul");
+const links=[...navUl.querySelectorAll("a.lk")];
+let curId="";
+const io=new IntersectionObserver(es=>{es.forEach(e=>{
+  if(!e.isIntersecting||e.target.id===curId)return;
+  curId=e.target.id;
+  let act=null;
+  links.forEach(a=>{const on=a.getAttribute("href")==="#"+curId;a.classList.toggle("on",on);if(on)act=a;});
+  if(act&&navUl.scrollWidth>navUl.clientWidth){
+    const target=act.offsetLeft-(navUl.clientWidth-act.offsetWidth)/2;
+    navUl.scrollTo({left:Math.max(0,target),behavior:"auto"});
+  }
+});},{rootMargin:"-45% 0px -50% 0px"});
+document.querySelectorAll("section[id]").forEach(s=>io.observe(s));
+document.addEventListener("scroll",tipHide,{passive:true});
+})();
+</script>
+</body>
+</html>
