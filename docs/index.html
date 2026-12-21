@@ -131,6 +131,12 @@ ul.clean{margin:.4em 0;padding-left:1.15em} ul.clean li{margin:.25em 0}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
 .legend i.ln{width:16px;height:0;border-radius:0;border-top:2px dashed var(--s-ref);vertical-align:3px}
 .hint{font-size:.8rem;color:var(--faint)}
+.lg-btn{gap:6px 8px}
+.lg-btn button{font:inherit;font-size:.84rem;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:4px 11px;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.lg-btn button i{width:16px;height:3px;border-radius:2px;display:inline-block}
+.lg-btn button[aria-pressed="false"]{color:var(--faint);background:var(--bg)}
+.lg-btn button[aria-pressed="false"] i{opacity:.3}
+.nodata{border:1px dashed var(--line);border-radius:10px;padding:18px;color:var(--muted);font-size:.9rem;background:var(--bg)}
 details.tbl{margin-top:8px;font-size:.86rem}
 details.tbl summary{cursor:pointer;color:var(--blue);font-weight:500;list-style:none;display:inline-flex;gap:6px;align-items:center}
 details.tbl summary::-webkit-details-marker{display:none}
@@ -333,6 +339,12 @@ footer .grid{gap:20px}
   <div class="sec-head"><span class="num">05. RQ2</span><h2>Tầng học máy không phát hiện Bear sớm hơn</h2>
   <p><span class="tag t-no">RQ2.1: Không (p = 0,500)</span> <span class="tag t-no">RQ2.2: Không (p = 0,813)</span></p></div>
   <div class="chart-card">
+    <h3>VN-Index, các đợt Bear và tín hiệu Bear trực tuyến</h3>
+    <p class="cap">OOS 2016–2025, theo tuần. Nền đỏ nhạt: đợt Bear theo nhãn Lunde–Timmermann (15%, 15%). Dải bên dưới: các khoảng detector báo Bear (tương tự Biểu đồ 4.5). Dải rất nhạt đầu tháng 01/2016 là đợt đã bắt đầu trước giai đoạn OOS, không tính vào 5 đợt dùng cho độ trễ và sign test (quy tắc Q007). Rê chuột hoặc chạm để xem từng tuần.</p>
+    <div class="seg" id="seg9"></div>
+    <div class="chart" id="c9"></div>
+  </div>
+  <div class="chart-card mt">
     <h3>Độ trễ phát hiện từng đợt Bear ngoài mẫu</h3>
     <p class="cap">Số phiên từ ngày Bear đầu tiên theo nhãn Lunde–Timmermann đến tín hiệu Bear đầu tiên (Bảng 4.4). Ít phiên hơn là tốt hơn.</p>
     <div class="seg" id="seg4"></div>
@@ -361,6 +373,12 @@ footer .grid{gap:20px}
   <p><span class="tag t-mid">RQ3.1: Chưa đủ bằng chứng</span> <span class="tag t-mid">RQ3.2: Chưa đủ bằng chứng</span></p>
   <p>Chiến lược nắm VN-Index khi tín hiệu Bull và giữ tiền mặt khi Bear, phí 0,15% mỗi chiều cộng thuế bán 0,1%.</p></div>
   <div class="chart-card">
+    <h3>Giá trị tài sản và mức sụt giảm sau phí</h3>
+    <p class="cap">1 = đầu năm 2016; phí 0,15% mỗi chiều và thuế bán 0,1%. Theo tuần: giá trị tài sản lấy phiên cuối tuần, mức sụt giảm lấy giá trị thấp nhất trong tuần (tương tự Biểu đồ 4.9). Bấm vào tên để bật hoặc tắt từng đường.</p>
+    <div class="legend lg-btn" id="lg10"></div>
+    <div class="chart" id="c10"></div>
+  </div>
+  <div class="chart-card mt">
     <h3>Hiệu quả sau phí của các chiến lược, 2016–2025</h3>
     <p class="cap">Bảng 4.5. Bốn chiến lược đầu được kiểm định trong RQ3; các chiến lược còn lại chỉ để mô tả.</p>
     <div class="seg" id="seg6"></div>
@@ -442,6 +460,7 @@ footer .grid{gap:20px}
   </div>
 </footer>
 
+<script src="du_lieu_web.js"></script>
 <script>
 (function(){
 "use strict";
@@ -693,6 +712,117 @@ const DSR=[{n:"MA200",v:0.967},{n:"LT trực tuyến",v:0.917},{n:"Mua và nắm
 mount("c8",(h,W)=>hbar(h,W,{title:"Deflated Sharpe Ratio",labW:140,bh:16,gap:9,max:1,step:0.25,valCol:true,ref:0.95,refLabel:"ngưỡng 0,95",
   rows:DSR.map(r=>({label:r.n,v:r.v,vt:f(r.v,3),c:r.c||C.neu,tip:[{k:"DSR",v:f(r.v,3)}]}))}));
 table("t8",["Chiến lược","DSR (tập 9 chiến lược)"],DSR.map(r=>[r.n,f(r.v,3)]));
+
+
+/* ===== biểu đồ đường từ docs/du_lieu_web.js (scripts/w1_xuat_web.py) ===== */
+const DL=window.DU_LIEU_WEB;
+const dmy=d=>d.slice(8,10)+"/"+d.slice(5,7)+"/"+d.slice(0,4);
+const toT=d=>Date.parse(d+"T00:00:00Z");
+function noData(id){const h=document.getElementById(id);const d=document.createElement("div");d.className="nodata";
+  d.textContent="Dữ liệu biểu đồ chưa được tạo. Chạy scripts/w1_xuat_web.py để sinh docs/du_lieu_web.js.";h.replaceChildren(d);}
+function inKhoang(t,ks){for(const k of ks){if(t>=k[0]&&t<=k[1])return true;}return false;}
+function yearTicks(svg,X,y,top,bottom,narrow){
+  const g=el("g",{class:"grid"},svg);
+  for(let yr=2016;yr<=2026;yr++){if(narrow&&yr%2)continue;const x=X(Date.UTC(yr,0,1));
+    el("line",{x1:x,x2:x,y1:top,y2:bottom},g);el("text",{x,y,"text-anchor":"middle"},svg,yr);}
+}
+function niceStepL(x){const p=Math.pow(10,Math.floor(Math.log10(x)));for(const m of [1,2,2.5,5,10]){if(m*p>=x)return m*p;}return 10*p;}
+function nearest(ts,t){let lo=0,hi=ts.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(ts[m]<t)lo=m;else hi=m;}return (t-ts[lo]<ts[hi]-t)?lo:hi;}
+
+if(!DL){noData("c9");noData("c10");}
+else{
+  /* --- c9: VN-Index + Bear LT + tín hiệu --- */
+  const V=DL.vnindex, vT=V.ngay.map(toT);
+  const LT=DL.bear_lt.map(k=>[toT(k[0]),toT(k[1])]);
+  const SIG={}; for(const c in DL.tin_hieu_bear) SIG[c]=DL.tin_hieu_bear[c].map(k=>[toT(k[0]),toT(k[1])]);
+  const DET={A_logistic:{n:"A (học máy)",c:C.a},jump:{n:"Jump Model",c:C.jump},gauss_hmm:{n:"Gaussian HMM",c:C.navy}};
+  let m9="A_logistic";
+  seg("seg9",Object.keys(DET).map(k=>({key:k,label:DET[k].n})),m9,k=>{m9=k;document.getElementById("c9")._redraw();});
+  mount("c9",(host,W)=>{
+    const narrow=W<560, l=narrow?40:48, r=12, t=8, H1=narrow?210:280, gap=10, sh=26, ax=22;
+    const H=t+H1+gap+sh+ax;
+    const svg=el("svg",{width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"VN-Index 2016–2025 với các đợt Bear và tín hiệu Bear"},host);
+    const t0=Date.UTC(2016,0,1),t1=Date.UTC(2026,0,1);
+    const X=v=>l+(W-l-r)*(v-t0)/(t1-t0);
+    const vmin=Math.min(...V.dong_cua),vmax=Math.max(...V.dong_cua);
+    const st=niceStepL((vmax-vmin)/6), y0=Math.floor(vmin/st)*st, y1=Math.ceil(vmax*1.02/st)*st;
+    const Y=v=>t+H1*(y1-v)/(y1-y0);
+    LT.forEach((k,i)=>el("rect",{x:X(k[0]),y:t,width:Math.max(1,X(k[1])-X(k[0])),height:H1+gap+sh,fill:(i===0&&DL.bear_lt_vat_moc)?"rgba(179,38,30,.04)":"rgba(179,38,30,.10)"},svg));
+    const g=el("g",{class:"grid"},svg);
+    for(let v=y0;v<=y1+1e-9;v+=st){el("line",{x1:l,x2:W-r,y1:Y(v),y2:Y(v)},g);el("text",{x:l-6,y:Y(v)+4,"text-anchor":"end"},svg,Math.round(v).toLocaleString("vi-VN"));}
+    yearTicks(svg,X,H-6,t,t+H1+gap+sh,narrow);
+    el("path",{d:vT.map((x,i)=>(i?"L":"M")+X(x).toFixed(1)+","+Y(V.dong_cua[i]).toFixed(1)).join(""),fill:"none",stroke:"var(--ink)","stroke-width":1.6,"stroke-linejoin":"round"},svg);
+    const ys=t+H1+gap;
+    el("rect",{x:l,y:ys,width:W-l-r,height:sh,fill:"var(--bg)",stroke:"var(--line)"},svg);
+    SIG[m9].forEach(k=>el("rect",{x:X(k[0]),y:ys+3,width:Math.max(1.5,X(k[1])-X(k[0])),height:sh-6,fill:DET[m9].c},svg));
+    el("text",{x:l+4,y:ys-3,style:"font-size:11px"},svg,"Tín hiệu Bear: "+DET[m9].n);
+    const cross=el("line",{x1:0,x2:0,y1:t,y2:ys+sh,stroke:"#7b8696",opacity:0},svg);
+    const dot=el("circle",{r:4.5,fill:"var(--ink)",stroke:"#fff","stroke-width":2,opacity:0},svg);
+    const hit=el("rect",{x:l,y:t,width:W-l-r,height:ys+sh-t,class:"hit"},svg);
+    hit.setAttribute("tabindex","0");hit.setAttribute("aria-label","VN-Index theo tuần; dùng chuột hoặc chạm để xem giá trị");
+    const show=ev=>{const rc=svg.getBoundingClientRect();const px=ev.clientX!=null?ev.clientX-rc.left:W/2;
+      const tt_=t0+(px-l)/(W-l-r)*(t1-t0);const i=nearest(vT,tt_);const xi=X(vT[i]);
+      cross.setAttribute("x1",xi);cross.setAttribute("x2",xi);cross.setAttribute("opacity",1);
+      dot.setAttribute("cx",xi);dot.setAttribute("cy",Y(V.dong_cua[i]));dot.setAttribute("opacity",1);
+      tipShow(ev,"Tuần kết thúc "+dmy(V.ngay[i]),[{v:V.dong_cua[i].toLocaleString("vi-VN"),k:"VN-Index"},
+        {v:inKhoang(vT[i],LT)?((DL.bear_lt_vat_moc&&inKhoang(vT[i],LT.slice(0,1)))?"Bear (đợt vắt mốc)":"Bear"):"Bull",k:"theo nhãn LT"},{c:DET[m9].c,v:inKhoang(vT[i],SIG[m9])?"Bear":"Bull",k:DET[m9].n}]);};
+    const off=()=>{tipHide();cross.setAttribute("opacity",0);dot.setAttribute("opacity",0);};
+    hit.addEventListener("pointermove",show);hit.addEventListener("pointerenter",show);hit.addEventListener("focus",show);
+    hit.addEventListener("pointerleave",off);hit.addEventListener("blur",off);
+  });
+
+  /* --- c10: giá trị tài sản + sụt giảm --- */
+  const TS=DL.tai_san, SG=DL.sut_giam, wT=TS.ngay.map(toT);
+  const SR={A_logistic:{n:"A (học máy)",c:C.a,w:2.4},buy_hold:{n:"Mua và nắm giữ",c:"var(--s-ref)",w:2},ma200:{n:"MA200 (mô tả)",c:"#c6416f",w:1.6},jump:{n:"Jump Model (mô tả)",c:C.jump,w:1.6}};
+  const on={A_logistic:true,buy_hold:true,ma200:false,jump:false};
+  const lg=document.getElementById("lg10");
+  Object.keys(SR).forEach(k=>{const b=document.createElement("button");b.type="button";const i=document.createElement("i");i.style.background=SR[k].c;b.appendChild(i);
+    b.appendChild(document.createTextNode(SR[k].n));b.setAttribute("aria-pressed",on[k]);
+    b.addEventListener("click",()=>{const n=Object.values(on).filter(Boolean).length;if(on[k]&&n===1)return;on[k]=!on[k];b.setAttribute("aria-pressed",on[k]);document.getElementById("c10")._redraw();});
+    lg.appendChild(b);});
+  mount("c10",(host,W)=>{
+    const narrow=W<560, l=narrow?40:48, r=narrow?46:58, t=10, H1=narrow?200:250, gap=26, H2=narrow?120:150, ax=22;
+    const H=t+H1+gap+H2+ax;
+    const svg=el("svg",{width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"Giá trị tài sản và mức sụt giảm sau phí, 2016–2025"},host);
+    const t0=Date.UTC(2016,0,1),t1=Date.UTC(2026,0,1);
+    const X=v=>l+(W-l-r)*(v-t0)/(t1-t0);
+    const keys=Object.keys(SR).filter(k=>on[k]);
+    const wmax=Math.max(...keys.map(k=>Math.max(...TS[k]))), wmin=Math.min(...keys.map(k=>Math.min(...TS[k])));
+    const st=niceStepL((wmax-Math.min(1,wmin))/5), a0=Math.floor(Math.min(1,wmin)/st)*st, a1=Math.ceil(wmax/st)*st;
+    const Y1=v=>t+H1*(a1-v)/(a1-a0);
+    const dmin=Math.min(...keys.map(k=>Math.min(...SG[k]))), d0=Math.floor(dmin/0.1)*0.1;
+    const top2=t+H1+gap, Y2=v=>top2+H2*(0-v)/(0-d0);
+    const g=el("g",{class:"grid"},svg);
+    for(let v=a0;v<=a1+1e-9;v+=st){el("line",{x1:l,x2:W-r,y1:Y1(v),y2:Y1(v),class:Math.abs(v-1)<1e-9?"zero":""},g);el("text",{x:l-6,y:Y1(v)+4,"text-anchor":"end"},svg,f(v,st<1?1:0));}
+    for(let v=0;v>=d0-1e-9;v-=0.1){el("line",{x1:l,x2:W-r,y1:Y2(v),y2:Y2(v),class:v===0?"zero":""},g);if(Math.round(v*100)%20===0||narrow===false)el("text",{x:l-6,y:Y2(v)+4,"text-anchor":"end"},svg,(v<0?"−":"")+Math.round(Math.abs(v)*100)+"%");}
+    el("text",{x:l,y:t+H1+16,style:"font-size:11px;font-weight:600"},svg,"Mức sụt giảm từ đỉnh");
+    el("text",{x:l+4,y:t+12,style:"font-size:11px;font-weight:600"},svg,"Giá trị tài sản");
+    yearTicks(svg,X,H-6,t,top2+H2,narrow);
+    const order=["ma200","jump","buy_hold","A_logistic"].filter(k=>on[k]);
+    order.forEach(k=>{
+      el("path",{d:wT.map((x,i)=>(i?"L":"M")+X(x).toFixed(1)+","+Y1(TS[k][i]).toFixed(1)).join(""),fill:"none",stroke:SR[k].c,"stroke-width":SR[k].w,"stroke-linejoin":"round"},svg);
+      el("path",{d:wT.map((x,i)=>(i?"L":"M")+X(x).toFixed(1)+","+Y2(SG[k][i]).toFixed(1)).join(""),fill:"none",stroke:SR[k].c,"stroke-width":Math.max(1.4,SR[k].w-0.6),"stroke-linejoin":"round"},svg);
+    });
+    /* nhãn cuối kỳ, giãn tối thiểu 14px */
+    const ends=order.map(k=>({k,y:Y1(DL.cuoi_ky[k])})).sort((a,b)=>a.y-b.y);
+    for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<14)ends[i].y=ends[i-1].y+14;
+    ends.forEach(e=>{el("circle",{cx:W-r,cy:Y1(DL.cuoi_ky[e.k]),r:3,fill:SR[e.k].c},svg);el("text",{x:W-r+6,y:e.y+4,class:"val",style:"font-size:11.5px"},svg,f(DL.cuoi_ky[e.k],2));});
+    /* điểm đáy */
+    ["A_logistic","buy_hold"].filter(k=>on[k]).forEach(k=>{const d=DL.day[k];const x=X(toT(d.ngay)),y=Y2(d.gia_tri);
+      el("circle",{cx:x,cy:y,r:4.5,fill:SR[k].c,stroke:"#fff","stroke-width":2},svg);
+      el("text",{x:x+8,y:y+(k==="A_logistic"?16:4),class:"val",style:"font-size:11.5px"},svg,f(d.gia_tri*100,1)+"%");});
+    const cross=el("line",{x1:0,x2:0,y1:t,y2:top2+H2,stroke:"#7b8696",opacity:0},svg);
+    const hit=el("rect",{x:l,y:t,width:W-l-r,height:top2+H2-t,class:"hit"},svg);
+    hit.setAttribute("tabindex","0");hit.setAttribute("aria-label","Giá trị tài sản và mức sụt giảm theo tuần; dùng chuột hoặc chạm để xem giá trị");
+    const show=ev=>{const rc=svg.getBoundingClientRect();const px=ev.clientX!=null?ev.clientX-rc.left:W/2;
+      const i=nearest(wT,t0+(px-l)/(W-l-r)*(t1-t0));const xi=X(wT[i]);
+      cross.setAttribute("x1",xi);cross.setAttribute("x2",xi);cross.setAttribute("opacity",1);
+      tipShow(ev,"Tuần kết thúc "+dmy(TS.ngay[i]),order.slice().reverse().map(k=>({c:SR[k].c,v:f(TS[k][i],2)+" ("+f(SG[k][i]*100,1)+"%)",k:SR[k].n})));};
+    const off=()=>{tipHide();cross.setAttribute("opacity",0);};
+    hit.addEventListener("pointermove",show);hit.addEventListener("pointerenter",show);hit.addEventListener("focus",show);
+    hit.addEventListener("pointerleave",off);hit.addEventListener("blur",off);
+  });
+}
 
 /* nav highlight: chỉ cuộn ngang thanh mục lục, không đụng tới cuộn dọc của trang */
 const navUl=document.querySelector(".nav ul");
