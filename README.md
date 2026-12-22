@@ -10,6 +10,9 @@ Code for the undergraduate thesis *"Hoàn thiện nhận diện trạng thái th
 (Bùi Gia Huy, Ho Chi Minh City University of Industry and Trade, 2026; supervisor: Assoc. Prof. Dr. Trần Phước).
 Bản tiếng Việt: [README.vi.md](README.vi.md).
 
+The thesis was defended on 21 December 2026. Project page with the main results and interactive charts:
+https://giahuygiahuy271105-create.github.io/vnindex-regime-ml/
+
 The project asks whether a Bear market on VN-Index can be detected **online** (each day, using only data up to that day)
 faster and with fewer false alarms than a Gaussian hidden Markov model, and whether the resulting signal has economic value
 after trading costs. All design choices were fixed on 2006–2015; the out-of-sample (OOS) period 2016–2025 was run once.
@@ -189,7 +192,7 @@ for the whole content.
 }
 ```
 
-The thesis PDF will be attached to release v1.0.0 after the defence.
+The thesis PDF is attached to [release v1.0.0](https://github.com/giahuygiahuy271105-create/vnindex-regime-ml/releases/tag/v1.0.0).
 
 ## License
 

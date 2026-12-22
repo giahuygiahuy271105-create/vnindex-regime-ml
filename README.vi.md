@@ -10,6 +10,9 @@ Mã nguồn của khóa luận tốt nghiệp *"Hoàn thiện nhận diện tr�
 Nam: So sánh mô hình Markov-switching phi Gaussian, Statistical Jump Model và Machine Learning"* (Bùi Gia Huy, Trường Đại
 học Công Thương TP. Hồ Chí Minh, 2026; GVHD: PGS. TS. Trần Phước). English version: [README.md](README.md).
 
+Khóa luận đã bảo vệ ngày 21/12/2026. Trang tóm lược kết quả và biểu đồ tương tác:
+https://giahuygiahuy271105-create.github.io/vnindex-regime-ml/
+
 Khóa luận hỏi liệu trạng thái Bear của VN-Index có thể được nhận diện **trực tuyến** (mỗi ngày, chỉ dùng dữ liệu đến ngày
 đó) nhanh hơn và ít báo động giả hơn Gaussian HMM hay không, và tín hiệu đó có tạo ra giá trị kinh tế sau phí hay không.
 Mọi lựa chọn thiết kế được cố định trên dữ liệu 2006–2015; giai đoạn ngoài mẫu (OOS) 2016–2025 chỉ chạy một lần.
@@ -189,7 +192,7 @@ nhiệm về toàn bộ nội dung của khóa luận.
 }
 ```
 
-Bản PDF khóa luận sẽ được đính kèm ở bản phát hành v1.0.0 sau buổi bảo vệ.
+Bản PDF khóa luận được đính kèm ở [bản phát hành v1.0.0](https://github.com/giahuygiahuy271105-create/vnindex-regime-ml/releases/tag/v1.0.0).
 
 ## Giấy phép
 

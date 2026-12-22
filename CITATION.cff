@@ -7,6 +7,8 @@ authors:
     given-names: "Gia Huy"
 repository-code: "https://github.com/giahuygiahuy271105-create/vnindex-regime-ml"
 license: MIT
+version: "1.0.0"
+date-released: "2026-12-22"
 keywords:
   - market regime detection
   - hidden Markov model
